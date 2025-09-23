@@ -22,7 +22,7 @@ function hasBody(req) {
 //Reject any payload or query string
 async function healthz(req, res) {
   const contentLength = Number(req.headers['content-length'] || 0);
-  if (contentLength > 0 || hasQuery(req)) {
+  const hasAuth = req.headers.authorization !== undefined;  if (contentLength > 0 || hasQuery(req) || hasAuth) {
     setNoCache(res);
     return res.status(400).end();   
   }

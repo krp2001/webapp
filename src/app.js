@@ -17,7 +17,7 @@ app.get('/', (_req, res) => {
 });
 
 // JSON 404 for all other paths
-app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
+app.use((req, res) => res.status(404).end());
 
 // Centralized error handling
 app.use(errorHandler);
