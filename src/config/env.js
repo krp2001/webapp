@@ -1,7 +1,6 @@
 require('dotenv').config();
 
-//Retrieve a required environment variable
-function req(name) {
+function must(name) {
   const v = process.env[name];
   if (v === undefined || v === '') {
     throw new Error(`Missing required environment variable: ${name}`);
@@ -9,33 +8,58 @@ function req(name) {
   return v;
 }
 
-module.exports = {
-  nodeEnv: req('NODE_ENV'),
-  port: Number(req('PORT')),
+// parse integer with default + validation
+function int(name, def) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return def;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) {
+    throw new Error(`Invalid number for ${name}: "${raw}"`);
+  }
+  return n;
+}
 
-// Database connection and pool 
+// string with default
+function opt(name, def = undefined) {
+  const v = process.env[name];
+  return (v === undefined || v === '') ? def : v;
+}
+
+const dialect = must('DB_DIALECT').toLowerCase();
+if (!['mysql', 'postgres', 'mariadb', 'sqlite', 'mssql'].includes(dialect)) {
+  throw new Error(`Unsupported DB_DIALECT: ${dialect}`);
+}
+
+module.exports = {
+  nodeEnv: opt('NODE_ENV', 'development'),
+  port: int('PORT', 8080),
+
   db: {
-    dialect: req('DB_DIALECT'),  //mysql
-    host: req('DB_HOST'),
-    port: Number(req('DB_PORT')),
-    name: req('DB_NAME'),
-    user: req('DB_USER'),
-    password: req('DB_PASSWORD'),
+    dialect,                              // mysql
+    host: must('DB_HOST'),
+    port: int('DB_PORT', dialect === 'mysql' ? 3306 : 5432),
+    name: must('DB_NAME'),
+    user: must('DB_USER'),
+    password: must('DB_PASSWORD'),
     pool: {
-      max: Number(req('DB_CONNECTION_POOL_MAX')),
-      min: Number(req('DB_CONNECTION_POOL_MIN')),
-      acquire: Number(req('DB_ACQUIRE_TIMEOUT')),
-      idle: Number(req('DB_IDLE_TIMEOUT'))
-    }
+      max: int('DB_CONNECTION_POOL_MAX', 10),
+      min: int('DB_CONNECTION_POOL_MIN', 0),
+      acquire: int('DB_ACQUIRE_TIMEOUT', 30000),
+      idle: int('DB_IDLE_TIMEOUT', 10000),
+    },
   },
 
-  tableName: req('HEALTH_CHECK_TABLE_NAME'),
+  // Security (required for bcrypt)
+  bcryptCost: int('BCRYPT_COST', 12),
 
-  //cache headers
+  // Health-check 
+  tableName: opt('HEALTH_CHECK_TABLE_NAME', 'health_checks'),
+
+  // headers 
   headers: {
-    cacheControl: req('CACHE_CONTROL_HEADER'),
-    pragma: req('PRAGMA_HEADER'),
-    xcto: req('CONTENT_TYPE_OPTIONS_HEADER'),
-    allow: req('ALLOW_HEADER')
-  }
+    cacheControl: opt('CACHE_CONTROL_HEADER'),         // no-cache, no-store, must-revalidate
+    pragma: opt('PRAGMA_HEADER'),
+    xcto: opt('CONTENT_TYPE_OPTIONS_HEADER'),          // nosniff
+    allow: opt('ALLOW_HEADER'),                        
+  },
 };

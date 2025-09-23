@@ -2,12 +2,16 @@ const express = require('express');
 const requestLogger = require('./middleware/requestLogger');
 const errorHandler = require('./middleware/errorHandler');
 const healthCheckRouter = require('./routers/healthCheckRouter');
+const userRouter = require('./routers/userRouter');
 
 const app = express();
 
 // Access logging is applied globally
 app.use(requestLogger);
 
+app.use(express.json({ limit: '1mb' }));
+
+app.use(userRouter);
 
 app.use('/healthz', healthCheckRouter);
 
