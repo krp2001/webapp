@@ -11,7 +11,6 @@ app.use(requestLogger);
 
 app.use(express.json({ limit: '1mb' }));
 
-app.use(userRouter);
 
 app.use('/healthz', healthCheckRouter);
 
@@ -20,6 +19,7 @@ app.get('/', (_req, res) => {
   res.json({ service: 'health-check-api', status: 'running' });
 });
 
+app.use(userRouter);
 // JSON 404 for all other paths
 app.use((req, res) => res.status(404).end());
 
