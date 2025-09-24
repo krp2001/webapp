@@ -1,5 +1,5 @@
 const express = require('express');
-const { basicAuth } = require('../middleware/basicAuth');
+const  basicAuth  = require('../middleware/basicAuth');
 const User = require('../models/user');
 const { createUser, updateSelf } = require('../controllers/userController');
 
