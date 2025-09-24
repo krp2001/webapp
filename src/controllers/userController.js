@@ -7,16 +7,16 @@ const COST = Number(process.env.BCRYPT_COST || 12);
 async function createUser(req, res, next) {
   try {
     if ('account_created' in req.body || 'account_updated' in req.body) {
-      return res.status(400).json({ error: 'attempt to set read-only fields' });
+      return res.status(400).end();
     }
 
     const parse = createUserSchema.safeParse(req.body);
-    if (!parse.success) return res.status(400).json({ error: 'invalid payload' });
+    if (!parse.success) return res.status(400).end();
 
     const { email, password, first_name, last_name } = parse.data;
 
     const exists = await User.findOne({ where: { email } });
-    if (exists) return res.status(400).json({ error: 'email already exists' });
+    if (exists) return res.status(400).end();
 
     const salt = await bcrypt.genSalt(COST);
     const password_hash = await bcrypt.hash(password, salt);
@@ -39,10 +39,10 @@ async function getSelf(req, res) {
 async function updateSelf(req, res, next) {
   try {
     const parse = updateUserSchema.safeParse(req.body);
-    if (!parse.success) return res.status(400).json({ error: 'invalid payload' });
+    if (!parse.success) return res.status(400).end();
 
     if ('account_created' in req.body || 'account_updated' in req.body || 'email' in req.body) {
-      return res.status(400).json({ error: 'attempt to update read-only fields' });
+      return res.status(400).end();
     }
 
     const user = await User.findByPk(req.user.id);
@@ -56,7 +56,7 @@ async function updateSelf(req, res, next) {
     }
 
     await user.save();
-    return res.json(user.toJSON());
+    return res.status(204).end();
   } catch (err) {
     return next(err);
   }

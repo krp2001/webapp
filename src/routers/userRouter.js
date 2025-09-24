@@ -14,7 +14,6 @@ router.get('/v1/user/:userId', basicAuth, async (req, res) => {
   const id = Number.parseInt(String(req.params.userId).trim(), 10);
   if (!Number.isFinite(id)) return res.status(400).end();
 
-  // does target exist?
   const target = await User.findByPk(id, {
     attributes: ['id','email','first_name','last_name','account_created','account_updated']
   });
@@ -23,10 +22,11 @@ router.get('/v1/user/:userId', basicAuth, async (req, res) => {
   // caller must be the same user
   if (id !== req.user.id) return res.status(403).end();
 
-  return res.json(target);
+  res.type('application/json');
+  return res.status(200).json(target);
 });
 
-// PUT /v1/user/:userId (auth)
+// PUT /v1/user/:userId 
 router.put('/v1/user/:userId', basicAuth, async (req, res, next) => {
   const id = Number.parseInt(String(req.params.userId).trim(), 10);
   if (!Number.isFinite(id)) return res.status(400).end();
