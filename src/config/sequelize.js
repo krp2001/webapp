@@ -8,8 +8,9 @@ const sequelize = new Sequelize(
   {
     host: cfg.db.host,
     port: Number(cfg.db.port || 3306),
-    dialect: cfg.db.dialect,            // 'mysql'
-    logging: cfg.nodeEnv !== 'production' ? false : false,  // flip to console.log for debug
+    dialect: cfg.db.dialect,                 // 'mysql'
+    // set to console.log to debug SQL during setup
+    logging: false,
     timezone: '+00:00',
     dialectOptions: { connectTimeout: 60000 },
     pool: {
@@ -21,16 +22,14 @@ const sequelize = new Sequelize(
     define: {
       charset: 'utf8mb4',
       collate: 'utf8mb4_0900_ai_ci',
-      // Set timestamps ON globally so audit fields are auto-managed.
-      timestamps: true,
-      // We'll name timestamp columns explicitly in each model.
-      freezeTableName: true
+      timestamps: true,          // let models map createdAt/updatedAt
+      freezeTableName: true,
     }
   }
 );
 
+// ensure UTC at connection level
 sequelize.addHook('afterConnect', async (conn) => {
-  // Force UTC at connection level (good for DATETIME/TIMESTAMP).
   if (cfg.db.dialect === 'mysql') {
     if (typeof conn.promise === 'function') {
       await conn.promise().query("SET time_zone = '+00:00';");
@@ -46,15 +45,17 @@ sequelize.addHook('afterConnect', async (conn) => {
 
 async function initDatabase() {
   await sequelize.authenticate();
-  // Also set UTC at session level (belt & suspenders)
+
+  // per-session timezone
   if (cfg.db.dialect === 'mysql') {
     await sequelize.query("SET time_zone = '+00:00';");
   } else if (cfg.db.dialect === 'postgres') {
     await sequelize.query("SET TIME ZONE 'UTC';");
   }
 
-  // OK for the assignment; avoid in real prod.
-  await sequelize.sync({ alter: true });
+  await sequelize.sync();
+
+//  await sequelize.sync({ alter: true });
   return sequelize;
 }
 

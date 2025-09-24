@@ -14,7 +14,7 @@ async function createUser(req, res, next) {
     if (!parse.success) return res.status(400).end();
 
     const { username, password, first_name, last_name } = parse.data;
-
+    
     const exists = await User.findOne({ where: { username } });
     if (exists) return res.status(400).end();
 

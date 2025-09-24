@@ -21,7 +21,8 @@ require('./src/models/user');
       level: 'fatal',
       ts: new Date().toISOString(),
       msg: 'Startup failed',
-      error: err.message
+      error: err.message,
+      stack: err.stack
     }));
     process.exit(1);
   }
