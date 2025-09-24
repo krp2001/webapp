@@ -12,7 +12,7 @@ class User extends Model {
 User.init(
   {
     id: { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
-    email: {
+    username: {
       type: DataTypes.STRING(320),
       allowNull: false,
       unique: true,

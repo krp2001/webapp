@@ -13,15 +13,15 @@ async function createUser(req, res, next) {
     const parse = createUserSchema.safeParse(req.body);
     if (!parse.success) return res.status(400).end();
 
-    const { email, password, first_name, last_name } = parse.data;
+    const { username, password, first_name, last_name } = parse.data;
 
-    const exists = await User.findOne({ where: { email } });
+    const exists = await User.findOne({ where: { username } });
     if (exists) return res.status(400).end();
 
     const salt = await bcrypt.genSalt(COST);
     const password_hash = await bcrypt.hash(password, salt);
 
-    const user = await User.create({ email, password_hash, first_name, last_name });
+    const user = await User.create({ username, password_hash, first_name, last_name });
     return res.status(201).json(user.toJSON());
   } catch (err) {
     return next(err);
@@ -30,7 +30,7 @@ async function createUser(req, res, next) {
 
 async function getSelf(req, res) {
   const user = await User.findByPk(req.user.id, {
-    attributes: ['id', 'email', 'first_name', 'last_name', 'account_created', 'account_updated']
+    attributes: ['id', 'username', 'first_name', 'last_name', 'account_created', 'account_updated']
   });
   if (!user) return res.status(404).end();
   return res.json(user);
@@ -41,7 +41,7 @@ async function updateSelf(req, res, next) {
     const parse = updateUserSchema.safeParse(req.body);
     if (!parse.success) return res.status(400).end();
 
-    if ('account_created' in req.body || 'account_updated' in req.body || 'email' in req.body) {
+    if ('account_created' in req.body || 'account_updated' in req.body || 'username' in req.body) {
       return res.status(400).end();
     }
 

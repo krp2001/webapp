@@ -15,7 +15,7 @@ router.get('/v1/user/:userId', basicAuth, async (req, res) => {
   if (!Number.isFinite(id)) return res.status(400).end();
 
   const target = await User.findByPk(id, {
-    attributes: ['id','email','first_name','last_name','account_created','account_updated']
+    attributes: ['id','username','first_name','last_name','account_created','account_updated']
   });
   if (!target) return res.status(404).end();
 

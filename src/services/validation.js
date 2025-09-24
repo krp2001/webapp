@@ -1,7 +1,7 @@
 const { z } = require('zod');
 
 const createUserSchema = z.object({
-  email: z.string().email().transform((e) => e.toLowerCase()),
+  username: z.string().username().max(320).transform(v => v.trim().toLowerCase()),
   password: z.string().min(8).max(128),
   first_name: z.string().min(1).max(100),
   last_name: z.string().min(1).max(100)
