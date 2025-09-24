@@ -4,33 +4,36 @@ const User = require('./user');
 
 class Product extends Model {}
 
-Product.init({
-  id: { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
+Product.init(
+  {
+    id: { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
 
-  owner_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    name: { type: DataTypes.STRING(255), allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false },
 
-  name: { type: DataTypes.STRING(255), allowNull: false },
+    sku: { type: DataTypes.STRING(100), allowNull: false, unique: true }, 
+    manufacturer: { type: DataTypes.STRING(255), allowNull: false },
 
-  description: { type: DataTypes.TEXT, allowNull: true },
+    quantity: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 0 } },
 
-  quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, validate: { min: 0 } },
+    owner_user_id: {                        
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: false,
+      references: { model: 'users', key: 'id' },
+      onUpdate: 'CASCADE',
+      onDelete: 'CASCADE'
+    }
+  },
+  {
+    sequelize,
+    modelName: 'Product',
+    tableName: 'products',
+    timestamps: true,                        
+    createdAt: 'date_added',                 
+    updatedAt: 'date_last_updated'
+  }
+);
 
-  // optional but handy; remove if your Swagger forbids it
-  price: { type: DataTypes.DECIMAL(12, 2), allowNull: true },
-
-  created_at: { type: DataTypes.DATE(6), defaultValue: DataTypes.NOW },
-  updated_at: { type: DataTypes.DATE(6), defaultValue: DataTypes.NOW }
-}, {
-  sequelize,
-  tableName: 'products',
-  modelName: 'Product',
-  timestamps: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at'
-});
-
-// relationships (not strictly required, but nice)
-Product.belongsTo(User, { foreignKey: 'owner_id', as: 'owner', onDelete: 'CASCADE' });
-User.hasMany(Product, { foreignKey: 'owner_id', as: 'products' });
+Product.belongsTo(User, { foreignKey: 'owner_user_id', as: 'owner' });
 
 module.exports = Product;

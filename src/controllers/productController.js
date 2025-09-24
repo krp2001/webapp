@@ -7,24 +7,28 @@ async function createProduct(req, res, next) {
     const parsed = createProductSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).end();
 
-    const p = await Product.create({ owner_id: req.user.id, ...parsed.data });
-    // 201 with JSON body
+    const p = await Product.create({ 
+      owner_user_id: req.user.id, 
+      ...parsed.data 
+    });
+
     return res.status(201).json({
       id: p.id,
-      owner_id: p.owner_id,
       name: p.name,
-      description: p.description ?? null,
+      description: p.description,
+      sku: p.sku,
+      manufacturer: p.manufacturer,
       quantity: p.quantity,
-      price: p.price ?? null,
-      created_at: p.created_at,
-      updated_at: p.updated_at
+      date_added: p.date_added,
+      date_last_updated: p.date_last_updated,
+      owner_user_id: p.owner_user_id
     });
   } catch (err) {
     return next(err);
   }
 }
 
-// GET /v1/product/:id (public)
+// GET /v1/product/:id (auth required)
 async function getProduct(req, res, next) {
   try {
     const id = Number.parseInt(String(req.params.id).trim(), 10);
@@ -35,13 +39,14 @@ async function getProduct(req, res, next) {
 
     return res.json({
       id: p.id,
-      owner_id: p.owner_id,
       name: p.name,
-      description: p.description ?? null,
+      description: p.description,
+      sku: p.sku,
+      manufacturer: p.manufacturer,
       quantity: p.quantity,
-      price: p.price ?? null,
-      created_at: p.created_at,
-      updated_at: p.updated_at
+      date_added: p.date_added,
+      date_last_updated: p.date_last_updated,
+      owner_user_id: p.owner_user_id
     });
   } catch (err) {
     return next(err);
@@ -59,7 +64,7 @@ async function updateProduct(req, res, next) {
 
     const p = await Product.findByPk(id);
     if (!p) return res.status(404).end();
-    if (p.owner_id !== req.user.id) return res.status(403).end();
+    if (p.owner_user_id !== req.user.id) return res.status(403).end();
 
     Object.assign(p, parsed.data);
     await p.save();
@@ -77,7 +82,7 @@ async function deleteProduct(req, res, next) {
 
     const p = await Product.findByPk(id);
     if (!p) return res.status(404).end();
-    if (p.owner_id !== req.user.id) return res.status(403).end();
+    if (p.owner_user_id !== req.user.id) return res.status(403).end();
 
     await p.destroy();
     return res.status(204).end();

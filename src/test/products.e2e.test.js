@@ -33,42 +33,94 @@ describe('Products API (E2E)', () => {
 
   test('POST /v1/product requires auth -> 401', async () => {
     const r = await request(app).post('/v1/product')
-      .send({ name:'Pen', quantity:1 });
+      .send({ name:'Pen', description:'Blue ink', sku:'PEN-001', manufacturer:'BIC', quantity:1 });
     expect(r.status).toBe(401);
+  });
+
+  test('POST /v1/product missing required fields -> 400', async () => {
+    const r = await request(app).post('/v1/product')
+      .set('Authorization', auth)
+      .set('Content-Type','application/json')
+      .send({ name:'Pen', quantity:10 }); // Missing description, sku, manufacturer
+    expect(r.status).toBe(400);
   });
 
   test('POST /v1/product happy -> 201 (returns body)', async () => {
     const r = await request(app).post('/v1/product')
       .set('Authorization', auth)
       .set('Content-Type','application/json')
-      .send({ name:'Pen', description:'Blue ink', quantity:10, price:1.99 });
+      .send({ 
+        name:'Pen', 
+        description:'Blue ink pen', 
+        sku:'PEN-001',
+        manufacturer:'BIC',
+        quantity:10 
+      });
 
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({
       name: 'Pen',
-      description: 'Blue ink',
+      description: 'Blue ink pen',
+      sku: 'PEN-001',
+      manufacturer: 'BIC',
       quantity: 10,
-      owner_id: ownerId
+      owner_user_id: ownerId
     });
+    expect(r.body.id).toBeDefined();
+    expect(r.body.date_added).toBeDefined();
+    expect(r.body.date_last_updated).toBeDefined();
     productId = r.body.id;
   });
 
-  test('GET /v1/product/:id -> 200 (public)', async () => {
+  test('POST /v1/product duplicate SKU -> 400', async () => {
+    const r = await request(app).post('/v1/product')
+      .set('Authorization', auth)
+      .set('Content-Type','application/json')
+      .send({ 
+        name:'Another Pen', 
+        description:'Red ink pen', 
+        sku:'PEN-001', // Duplicate SKU
+        manufacturer:'Pilot',
+        quantity:5 
+      });
+    expect(r.status).toBe(400);
+  });
+
+  test('GET /v1/product/:id -> 200', async () => {
     const r = await request(app).get(`/v1/product/${productId}`);
     expect(r.status).toBe(200);
-    expect(r.body.id).toBe(productId);
+    expect(r.body).toMatchObject({
+      id: productId,
+      name: 'Pen',
+      description: 'Blue ink pen',
+      sku: 'PEN-001',
+      manufacturer: 'BIC',
+      quantity: 10,
+      owner_user_id: ownerId
+    });
   });
 
   test('PUT /v1/product/:id by non-owner -> 403', async () => {
     // create another user
     const u2 = await request(app).post('/v1/user')
       .set('Content-Type','application/json')
-      .send({ first_name:'Other', last_name:'User', username:'other@example.com', password:'Somepassw0rd!' });
+      .send({ 
+        first_name:'Other', 
+        last_name:'User', 
+        username:'other@example.com', 
+        password:'Somepassw0rd!' 
+      });
 
     const r = await request(app).put(`/v1/product/${productId}`)
       .set('Authorization', b64('other@example.com','Somepassw0rd!'))
       .set('Content-Type','application/json')
-      .send({ quantity: 5 });
+      .send({ 
+        name: 'Updated Pen',
+        description: 'Updated description',
+        sku: 'PEN-001-UPDATED',
+        manufacturer: 'BIC',
+        quantity: 5 
+      });
     expect(r.status).toBe(403);
     expect(r.text).toBe('');
   });
@@ -77,7 +129,13 @@ describe('Products API (E2E)', () => {
     const r = await request(app).put(`/v1/product/${productId}`)
       .set('Authorization', auth)
       .set('Content-Type','application/json')
-      .send({ quantity: 7, name: 'Pen-Updated' });
+      .send({ 
+        name: 'Pen-Updated',
+        description: 'Updated blue ink pen',
+        sku: 'PEN-001-UPDATED',
+        manufacturer: 'BIC',
+        quantity: 7 
+      });
     expect(r.status).toBe(204);
   });
 
@@ -93,7 +151,13 @@ describe('Products API (E2E)', () => {
     const r = await request(app).put(`/v1/product/${productId}`)
       .set('Authorization', auth)
       .set('Content-Type','application/json')
-      .send({ quantity: -1 });
+      .send({ 
+        name: 'Pen-Updated',
+        description: 'Updated blue ink pen',
+        sku: 'PEN-001-UPDATED',
+        manufacturer: 'BIC',
+        quantity: -1 
+      });
     expect(r.status).toBe(400);
     expect(r.text).toBe('');
   });
@@ -118,5 +182,10 @@ describe('Products API (E2E)', () => {
     const r = await request(app).get('/v1/product/not-a-number');
     expect(r.status).toBe(400);
     expect(r.text).toBe('');
+  });
+
+  test('GET non-existent product -> 404', async () => {
+    const r = await request(app).get('/v1/product/999999');
+    expect(r.status).toBe(404);
   });
 });
