@@ -5,6 +5,8 @@ const router = express.Router();
 
 // only get is permitted 
 router.get('/', healthz);
+router.head('/', methodNotAllowed);
 router.all('/', methodNotAllowed);
+
 
 module.exports = router;

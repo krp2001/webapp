@@ -2,11 +2,14 @@ const express = require('express');
 const requestLogger = require('./middleware/requestLogger');
 const errorHandler = require('./middleware/errorHandler');
 const healthCheckRouter = require('./routers/healthCheckRouter');
+const userRouter = require('./routers/userRouter');
 
 const app = express();
 
 // Access logging is applied globally
 app.use(requestLogger);
+
+app.use(express.json({ limit: '1mb' }));
 
 
 app.use('/healthz', healthCheckRouter);
@@ -16,8 +19,9 @@ app.get('/', (_req, res) => {
   res.json({ service: 'health-check-api', status: 'running' });
 });
 
+app.use(userRouter);
 // JSON 404 for all other paths
-app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
+app.use((req, res) => res.status(404).end());
 
 // Centralized error handling
 app.use(errorHandler);

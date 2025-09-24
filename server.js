@@ -2,6 +2,7 @@ const app = require('./src/app');
 const { initDatabase } = require('./src/config/sequelize');
 const cfg = require('./src/config/env');
 require('./src/models/healthCheckModel'); 
+require('./src/models/user'); 
 
 (async () => {
   try {
@@ -20,7 +21,8 @@ require('./src/models/healthCheckModel');
       level: 'fatal',
       ts: new Date().toISOString(),
       msg: 'Startup failed',
-      error: err.message
+      error: err.message,
+      stack: err.stack
     }));
     process.exit(1);
   }

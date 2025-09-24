@@ -1,28 +1,34 @@
 const { Sequelize } = require('sequelize');
 const cfg = require('./env');
 
-//centralized sequelized instance
 const sequelize = new Sequelize(
   cfg.db.name,
   cfg.db.user,
   cfg.db.password,
   {
     host: cfg.db.host,
-    port: cfg.db.port,
-    dialect: cfg.db.dialect,
+    port: Number(cfg.db.port || 3306),
+    dialect: cfg.db.dialect,                 // 'mysql'
+    // set to console.log to debug SQL during setup
     logging: false,
-    timezone: '+00:00',            
+    timezone: '+00:00',
     dialectOptions: { connectTimeout: 60000 },
-    pool: cfg.db.pool,
+    pool: {
+      max: Number(cfg.db.pool?.max ?? 10),
+      min: Number(cfg.db.pool?.min ?? 0),
+      acquire: Number(cfg.db.pool?.acquire ?? 30000),
+      idle: Number(cfg.db.pool?.idle ?? 10000),
+    },
     define: {
       charset: 'utf8mb4',
-      collate: 'utf8mb4_general_ci',
-      timestamps: false,
-      freezeTableName: true
+      collate: 'utf8mb4_0900_ai_ci',
+      timestamps: true,          // let models map createdAt/updatedAt
+      freezeTableName: true,
     }
   }
 );
 
+// ensure UTC at connection level
 sequelize.addHook('afterConnect', async (conn) => {
   if (cfg.db.dialect === 'mysql') {
     if (typeof conn.promise === 'function') {
@@ -37,17 +43,19 @@ sequelize.addHook('afterConnect', async (conn) => {
   }
 });
 
-//connection ans synchronized schema 
 async function initDatabase() {
   await sequelize.authenticate();
 
+  // per-session timezone
   if (cfg.db.dialect === 'mysql') {
     await sequelize.query("SET time_zone = '+00:00';");
   } else if (cfg.db.dialect === 'postgres') {
     await sequelize.query("SET TIME ZONE 'UTC';");
   }
 
-  await sequelize.sync({ alter: true });
+  await sequelize.sync();
+
+//  await sequelize.sync({ alter: true });
   return sequelize;
 }
 
