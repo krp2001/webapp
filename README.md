@@ -82,3 +82,123 @@ curl -v http://localhost:8080/health
 | 503 Service Unavailable | Database connection failed | Service cannot handle requests |
 
 
+
+
+
+
+## Assignment 2  
+
+    User and Product API
+
+## Setup Instructions
+
+### 1. Clone the Repository
+```bash
+git clone git@github.com:CloudCom9/webapp.git
+cd webapp
+```
+
+### 2. Install Dependencies
+```bash
+npm install
+```
+
+### 3. Configure Environment Variables
+
+Create `.env` in the project root
+
+For tests, create `.env.test`
+
+### 4. Database Setup
+```sql
+CREATE DATABASE health_check_db;
+CREATE DATABASE health_check_db_test;
+```
+
+---
+
+## Build & Run Instructions
+
+### Development
+```bash
+npm start
+```
+Server starts at `http://localhost:8080`.
+
+### Health Check
+```bash
+curl -i http://localhost:8080/healthz
+```
+- **200 OK** → Database available
+- **503 Service Unavailable** → Database unreachable
+
+---
+
+## API Endpoints
+
+### Health Check
+- **GET** `/healthz` → System health status (public)
+
+### Users
+- **POST** `/v1/user` → Create account (email + password required)
+- **GET** `/v1/user/{id}` → Get user info (auth required, own account only)
+- **PUT** `/v1/user/{id}` → Update user (first/last name, password only)
+
+### Products  
+- **POST** `/v1/product` → Create product (auth required)
+- **GET** `/v1/product/{id}` → Get product details
+- **PUT** `/v1/product/{id}` → Replace product (owner only)
+- **PATCH** `/v1/product/{id}` → Partial update (owner only)
+- **DELETE** `/v1/product/{id}` → Delete product (owner only)
+
+### Authentication
+All protected endpoints require:
+```bash
+Authorization: Basic <base64-encoded-email:password>
+```
+
+---
+
+## Testing Procedures
+
+### Run All Tests
+```bash
+npm test
+```
+---
+
+## Deployment Instructions
+
+### Local Deployment
+1. Install MySQL locally (via WAMP, MAMP, or Docker)
+2. Configure `.env` with database credentials
+3. Run: `npm start`
+
+
+## Troubleshooting
+
+### Common Issues
+
+**Database Connection Failed**
+```bash
+Error: connect ECONNREFUSED 127.0.0.1:3306
+```
+Ensure MySQL service is running and credentials are correct
+
+**Port Already in Use**  
+```bash
+Error: listen EADDRINUSE :::8080
+```
+Change PORT in `.env` or terminate process using the port
+
+**Test Failures**
+```bash
+Authentication errors in tests
+```
+Verify test database exists and environment variables are set
+
+**Module Not Found**
+```bash
+Cannot find module 'package-name'
+```
+Run `npm install` to install dependencies

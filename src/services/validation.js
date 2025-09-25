@@ -7,10 +7,16 @@ const createUserSchema = z.object({
   last_name: z.string().min(1).max(100)
 });
 
-const updateUserSchema = z.object({
+const updateUserSchemaPUT = z.object({
+  first_name: z.string().min(1),    
+  last_name: z.string().min(1),     
+  password: z.string().min(8)      
+});
+
+const updateUserSchemaPATCH = z.object({
   first_name: z.string().min(1).max(100).optional(),
   last_name: z.string().min(1).max(100).optional(),
   password: z.string().min(8).max(128).optional()
 }).refine((obj) => Object.keys(obj).length > 0, { message: 'No updatable fields provided' });
 
-module.exports = { createUserSchema, updateUserSchema };
+module.exports = { createUserSchema, updateUserSchemaPUT, updateUserSchemaPATCH };

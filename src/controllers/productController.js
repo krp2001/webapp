@@ -1,5 +1,5 @@
 const Product = require('../models/product');
-const { createProductSchema, updateProductSchema } = require('../services/productValidation');
+const { createProductSchema, updateProductSchemaPUT, updateProductSchemaPATCH  } = require('../services/productValidation');
 
 // POST /v1/product (auth required)
 async function createProduct(req, res, next) {
@@ -67,13 +67,12 @@ async function getProduct(req, res, next) {
   }
 }
 
-// PUT/PATCH /v1/product/:id (auth + owner-only) -> 204
-async function updateProduct(req, res, next) {
+async function updateProductPUT(req, res, next) {
   try {
     const id = Number.parseInt(String(req.params.id).trim(), 10);
     if (!Number.isFinite(id)) return res.status(400).end();
 
-    const parsed = updateProductSchema.safeParse(req.body);
+    const parsed = updateProductSchemaPUT.safeParse(req.body);
     if (!parsed.success) return res.status(400).end();
 
     const p = await Product.findByPk(id);
@@ -84,6 +83,40 @@ async function updateProduct(req, res, next) {
     await p.save();
     return res.status(204).end();
   } catch (err) {
+    // ADD THIS ERROR HANDLING
+    if (err.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).end(); // Duplicate SKU
+    }
+    if (err.name === 'SequelizeValidationError') {
+      return res.status(400).end(); // Other validation errors
+    }
+    return next(err);
+  }
+}
+
+async function updateProductPATCH(req, res, next) {
+  try {
+    const id = Number.parseInt(String(req.params.id).trim(), 10);
+    if (!Number.isFinite(id)) return res.status(400).end();
+
+    const parsed = updateProductSchemaPATCH.safeParse(req.body);
+    if (!parsed.success) return res.status(400).end();
+
+    const p = await Product.findByPk(id);
+    if (!p) return res.status(404).end();
+    if (p.owner_user_id !== req.user.id) return res.status(403).end();
+
+    Object.assign(p, parsed.data);
+    await p.save();
+    return res.status(204).end();
+  } catch (err) {
+    // ADD THIS ERROR HANDLING
+    if (err.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).end(); // Duplicate SKU
+    }
+    if (err.name === 'SequelizeValidationError') {
+      return res.status(400).end(); // Other validation errors
+    }
     return next(err);
   }
 }
@@ -105,4 +138,4 @@ async function deleteProduct(req, res, next) {
   }
 }
 
-module.exports = { createProduct, getProduct, updateProduct, deleteProduct };
+module.exports = { createProduct, getProduct, updateProductPUT, updateProductPATCH, deleteProduct };
