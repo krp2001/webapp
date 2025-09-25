@@ -80,9 +80,9 @@ async function updateProductPUT(req, res, next) {
     if (p.owner_user_id !== req.user.id) return res.status(403).end();
 
     Object.assign(p, parsed.data);
-    if(p.changed()){
+    
         await p.save();
-    }
+    
     return res.status(204).end();
   } catch (err) {
     if (err.name === 'SequelizeUniqueConstraintError') {
@@ -108,9 +108,9 @@ async function updateProductPATCH(req, res, next) {
     if (p.owner_user_id !== req.user.id) return res.status(403).end();
 
     Object.assign(p, parsed.data);
-    if (p.changed()){
+    
         await p.save();
-    }
+    
     return res.status(204).end();
   } catch (err) {
     if (err.name === 'SequelizeUniqueConstraintError') {

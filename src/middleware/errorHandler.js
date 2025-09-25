@@ -1,4 +1,4 @@
-module.exports = (err, _req, res, _next) => {
+module.exports = (err, req, res, next) => {
   if (res.headersSent) return; 
 
   if (!err.status || err.status === 500) {

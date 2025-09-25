@@ -85,10 +85,9 @@ async function updateUserPUT(req, res, next) {
     user.password_hash = await bcrypt.hash(parse.data.password, salt);
 
 
-    // Only save if data actually changed
-    if (user.changed()) {
+  
       await user.save();
-    }
+    
 
     return res.status(204).end();
   } catch (err) {
@@ -117,10 +116,9 @@ async function updateUserPATCH(req, res, next) {
       user.password_hash = await bcrypt.hash(parse.data.password, salt);
     }
 
-    // Only save if data actually changed
-    if (user.changed()) {
+    
       await user.save();
-    }    
+       
     
     return res.status(204).end();
   } catch (err) {
