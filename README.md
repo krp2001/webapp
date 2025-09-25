@@ -80,3 +80,5 @@ curl -v http://localhost:8080/health
 | 400 Bad Request | Request contains payload | Health endpoints must not include request body |
 | 405 Method Not Allowed | Non-GET method used | Only GET requests are supported |
 | 503 Service Unavailable | Database connection failed | Service cannot handle requests |
+
+

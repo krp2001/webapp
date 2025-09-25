@@ -7,6 +7,14 @@ async function createProduct(req, res, next) {
     const parsed = createProductSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).end();
 
+    // Check for duplicate SKU first
+    const existingProduct = await Product.findOne({ 
+      where: { sku: parsed.data.sku } 
+    });
+    if (existingProduct) {
+      return res.status(400).end(); // Duplicate SKU
+    }
+
     const p = await Product.create({ 
       owner_user_id: req.user.id, 
       ...parsed.data 
@@ -24,6 +32,12 @@ async function createProduct(req, res, next) {
       owner_user_id: p.owner_user_id
     });
   } catch (err) {
+    if (err.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).end(); 
+    }
+    if (err.name === 'SequelizeValidationError') {
+      return res.status(400).end(); 
+    }
     return next(err);
   }
 }
