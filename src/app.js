@@ -11,13 +11,23 @@ app.use(requestLogger);
 
 app.use(express.json({ limit: '1mb' }));
 
-app.use(express.json());
+app.use((req, res, next) => {
+  // For methods that require a body
+  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    if (!req.body || (typeof req.body === 'object' && Object.keys(req.body).length === 0)) {
+      return res.status(400).end();
+    }
+  }
+  next();
+});
+
 app.use('/healthz', healthCheckRouter);
-app.use(productRouter);
 // Minimal service probe 
 app.get('/', (_req, res) => {
   res.json({ service: 'health-check-api', status: 'running' });
 });
+
+app.use(productRouter);
 
 app.use(userRouter);
 // JSON 404 for all other paths

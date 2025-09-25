@@ -9,7 +9,6 @@ const sequelize = new Sequelize(
     host: cfg.db.host,
     port: Number(cfg.db.port || 3306),
     dialect: cfg.db.dialect,                 // 'mysql'
-    // set to console.log to debug SQL during setup
     logging: false,
     timezone: '+00:00',
     dialectOptions: { connectTimeout: 60000 },
@@ -22,13 +21,13 @@ const sequelize = new Sequelize(
     define: {
       charset: 'utf8mb4',
       collate: 'utf8mb4_0900_ai_ci',
-      timestamps: true,          // let models map createdAt/updatedAt
+      timestamps: true,          // models map createdAt/updatedAt
       freezeTableName: true,
     }
   }
 );
 
-// ensure UTC at connection level
+//  UTC at connection level
 sequelize.addHook('afterConnect', async (conn) => {
   if (cfg.db.dialect === 'mysql') {
     if (typeof conn.promise === 'function') {
@@ -55,7 +54,6 @@ async function initDatabase() {
 
   await sequelize.sync();
 
-//  await sequelize.sync({ alter: true });
   return sequelize;
 }
 
