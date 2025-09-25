@@ -1,6 +1,13 @@
 module.exports = (err, _req, res, _next) => {
   if (res.headersSent) return; 
 
+  if (!err.status || err.status === 500) {
+    console.error('=== UNEXPECTED 500 ERROR ===');
+    console.error('Method:', req.method, 'Path:', req.path);
+    console.error('Error:', err.message);
+    console.error('Stack:', err.stack);
+  }
+
   // Detect DB connectivity / pool issues from Sequelize & mysql2
   const isDbConnError =
     (err.name && (

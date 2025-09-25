@@ -11,14 +11,27 @@ const COST = Number(process.env.BCRYPT_COST || 12);
 
 async function createUser(req, res, next) {
   try {
-    // Prevent audit trail manipulation
-    if ('account_created' in req.body || 'account_updated' in req.body) {
+    console.log('=== CREATE USER CALLED ===');
+    console.log('Request body:', JSON.stringify(req.body, null, 2));
+    if (!req.body) {
+      console.log('No request body provided, returning 400');
       return res.status(400).end();
     }
 
+    // Prevent audit trail manipulation
+    if ('account_created' in req.body || 'account_updated' in req.body) {
+      console.log('Audit fields detected, returning 400');
+      return res.status(400).end();
+    }
+
+    console.log('About to validate schema...');
     // Validate request body against schema
     const parse = createUserSchema.safeParse(req.body);
-    if (!parse.success) return res.status(400).end();
+    console.log('Validation result:', parse.success);
+    if (!parse.success) {
+      console.log('Validation errors:', parse.error);
+      return res.status(400).end();
+    }
 
     const { username, password, first_name, last_name } = parse.data;
     
@@ -71,7 +84,12 @@ async function updateUserPUT(req, res, next) {
     const salt = await bcrypt.genSalt(COST);
     user.password_hash = await bcrypt.hash(parse.data.password, salt);
 
-    await user.save();
+
+    // Only save if data actually changed
+    if (user.changed()) {
+      await user.save();
+    }
+
     return res.status(204).end();
   } catch (err) {
     return next(err);
@@ -99,7 +117,11 @@ async function updateUserPATCH(req, res, next) {
       user.password_hash = await bcrypt.hash(parse.data.password, salt);
     }
 
-    await user.save();
+    // Only save if data actually changed
+    if (user.changed()) {
+      await user.save();
+    }    
+    
     return res.status(204).end();
   } catch (err) {
     return next(err);
