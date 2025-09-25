@@ -3,6 +3,7 @@ const { initDatabase } = require('./src/config/sequelize');
 const cfg = require('./src/config/env');
 require('./src/models/healthCheckModel'); 
 require('./src/models/user'); 
+require('./src/models/product');
 
 (async () => {
   try {

@@ -4,7 +4,7 @@ const { sequelize } = require('../config/sequelize');
 class User extends Model {
   toJSON() {
     const values = { ...this.get() };
-    delete values.password_hash; // never expose password hash
+    delete values.password_hash; 
     return values;
   }
 }

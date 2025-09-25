@@ -1,23 +1,32 @@
 const bcrypt = require('bcrypt');
 const User = require('../models/user');
-const { createUserSchema, updateUserSchema } = require('../services/validation');
+const { 
+  createUserSchema, 
+  updateUserSchemaPUT, 
+  updateUserSchemaPATCH 
+} = require('../services/validation');
 
+// BCrypt cost factor from environment variable
 const COST = Number(process.env.BCRYPT_COST || 12);
 
 async function createUser(req, res, next) {
   try {
+    // Prevent audit trail manipulation
     if ('account_created' in req.body || 'account_updated' in req.body) {
       return res.status(400).end();
     }
 
+    // Validate request body against schema
     const parse = createUserSchema.safeParse(req.body);
     if (!parse.success) return res.status(400).end();
 
     const { username, password, first_name, last_name } = parse.data;
     
+    // Prevent duplicate accounts
     const exists = await User.findOne({ where: { username } });
     if (exists) return res.status(400).end();
 
+    // Generate unique salt for this password
     const salt = await bcrypt.genSalt(COST);
     const password_hash = await bcrypt.hash(password, salt);
 
@@ -28,19 +37,54 @@ async function createUser(req, res, next) {
   }
 }
 
-async function getSelf(req, res) {
-  const user = await User.findByPk(req.user.id, {
-    attributes: ['id', 'username', 'first_name', 'last_name', 'account_created', 'account_updated']
+async function getUser(req, res) {
+  const id = Number.parseInt(String(req.params.userId).trim(), 10);
+  if (!Number.isFinite(id)) return res.status(400).end();
+
+  const target = await User.findByPk(id, {
+    attributes: ['id','username','first_name','last_name','account_created','account_updated']
   });
-  if (!user) return res.status(404).end();
-  return res.json(user);
+  if (!target) return res.status(404).end();
+
+  // Authorization check - users can only access their own account information
+  if (id !== req.user.id) return res.status(403).end();
+
+  return res.status(200).json(target);
 }
 
-async function updateSelf(req, res, next) {
+async function updateUserPUT(req, res, next) {
   try {
-    const parse = updateUserSchema.safeParse(req.body);
+    // Validate ALL required fields are present for PUT
+    const parse = updateUserSchemaPUT.safeParse(req.body);
     if (!parse.success) return res.status(400).end();
 
+    if ('account_created' in req.body || 'account_updated' in req.body || 'username' in req.body) {
+      return res.status(400).end();
+    }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) return res.status(404).end();
+
+    user.first_name = parse.data.first_name;
+    user.last_name = parse.data.last_name;
+    
+    const salt = await bcrypt.genSalt(COST);
+    user.password_hash = await bcrypt.hash(parse.data.password, salt);
+
+    await user.save();
+    return res.status(204).end();
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function updateUserPATCH(req, res, next) {
+  try {
+    // Validate provided fields and ensure at least one field is present
+    const parse = updateUserSchemaPATCH.safeParse(req.body);
+    if (!parse.success) return res.status(400).end();
+
+    // Audit trail protection - reject attempts to modify read-only fields
     if ('account_created' in req.body || 'account_updated' in req.body || 'username' in req.body) {
       return res.status(400).end();
     }
@@ -62,4 +106,9 @@ async function updateSelf(req, res, next) {
   }
 }
 
-module.exports = { createUser, getSelf, updateSelf };
+module.exports = { 
+  createUser, 
+  getUser, 
+  updateUserPUT, 
+  updateUserPATCH 
+};

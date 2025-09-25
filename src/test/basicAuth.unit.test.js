@@ -3,7 +3,7 @@ jest.mock('bcrypt', () => ({ compare: jest.fn() }));
 
 const User = require('../models/user');
 const bcrypt = require('bcrypt');
-const basicAuth = require('../middleware/basicAuth'); // ensure module.exports = basicAuth
+const basicAuth = require('../middleware/basicAuth'); 
 
 const makeRes = () => {
   const res = {
