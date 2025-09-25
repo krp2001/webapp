@@ -83,7 +83,6 @@ async function updateProductPUT(req, res, next) {
     await p.save();
     return res.status(204).end();
   } catch (err) {
-    // ADD THIS ERROR HANDLING
     if (err.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).end(); // Duplicate SKU
     }
@@ -110,7 +109,6 @@ async function updateProductPATCH(req, res, next) {
     await p.save();
     return res.status(204).end();
   } catch (err) {
-    // ADD THIS ERROR HANDLING
     if (err.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).end(); // Duplicate SKU
     }
