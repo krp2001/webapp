@@ -1,0 +1,84 @@
+name: Integration Tests CI
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Run Integration Tests
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_password
+          MYSQL_DATABASE: webapp_test
+          MYSQL_USER: test_user
+          MYSQL_PASSWORD: test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20.x'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Wait for MySQL to be ready
+      run: |
+        for i in {1..30}; do
+          if mysqladmin ping -h 127.0.0.1 -P 3306 -u root -proot_password --silent; then
+            echo "MySQL is ready!"
+            break
+          fi
+          echo "Waiting for MySQL... attempt $i"
+          sleep 2
+        done
+
+    - name: Verify MySQL connection
+      run: |
+        mysql -h 127.0.0.1 -P 3306 -u root -proot_password -e "SELECT 1;" || exit 1
+
+    - name: Create test environment file
+      run: |
+        cat > .env.test << EOF
+        NODE_ENV=test
+        PORT=8081
+        DB_DIALECT=mysql
+        DB_HOST=127.0.0.1
+        DB_PORT=3306
+        DB_NAME=webapp_test
+        DB_USER=test_user
+        DB_PASSWORD=test_password
+        DB_CONNECTION_POOL_MAX=5
+        DB_CONNECTION_POOL_MIN=0
+        DB_ACQUIRE_TIMEOUT=30000
+        DB_IDLE_TIMEOUT=10000
+        BCRYPT_COST=4
+        EOF
+
+    - name: Run all tests
+      run: npm test
+
+    - name: Upload coverage reports (if generated)
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: test-results
+        path: coverage/
+        retention-days: 7
+      continue-on-error: true

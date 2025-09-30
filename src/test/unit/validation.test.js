@@ -1,4 +1,4 @@
-const { createUserSchema, updateUserSchema } = require('../services/validation'); // was ../src/services/...
+const { createUserSchema } = require('../../services/validation');
 
 describe('validation schemas', () => {
   test('createUser accepts valid', () => {
@@ -22,13 +22,22 @@ describe('validation schemas', () => {
     expect(r.success).toBe(false);
   });
 
-  test('updateUser requires at least one field', () => {
-    const r = updateUserSchema.safeParse({});
+  test('createUser rejects missing first_name', () => {
+    const r = createUserSchema.safeParse({
+      username: 'test@example.com',
+      password: 'Somepassw0rd!',
+      last_name: 'Doe'
+    });
     expect(r.success).toBe(false);
   });
 
-  test('updateUser enforces password length', () => {
-    const r = updateUserSchema.safeParse({ password: 'short' });
+  test('createUser rejects short password', () => {
+    const r = createUserSchema.safeParse({
+      username: 'test@example.com',
+      password: 'short',
+      first_name: 'Jane',
+      last_name: 'Doe'
+    });
     expect(r.success).toBe(false);
   });
 });

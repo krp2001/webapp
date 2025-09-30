@@ -1,9 +1,9 @@
-jest.mock('../models/user', () => ({ findOne: jest.fn() }));
+jest.mock('../../models/user', () => ({ findOne: jest.fn() }));
 jest.mock('bcrypt', () => ({ compare: jest.fn() }));
 
-const User = require('../models/user');
+const User = require('../../models/user');
 const bcrypt = require('bcrypt');
-const basicAuth = require('../middleware/basicAuth'); 
+const basicAuth = require('../../middleware/basicAuth'); 
 
 const makeRes = () => {
   const res = {
