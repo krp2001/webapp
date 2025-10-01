@@ -202,3 +202,61 @@ Verify test database exists and environment variables are set
 Cannot find module 'package-name'
 ```
 Run `npm install` to install dependencies
+
+## Assignment 3: Integration Testing
+
+### Testing Stack
+- **Library**: SuperTest (Node.js)
+- **Runner**: Jest
+
+### Running Tests
+```bash
+npm test                    # All tests
+npm run test:integration    # Integration tests only
+npm run test:unit          # Unit tests only
+npm run test:coverage      # With coverage report
+```
+### GitHub Actions
+
+**Setup Instructions:**
+
+1. **Create workflow file:**
+   ```bash
+   mkdir -p .github/workflows
+   ```
+   Create `.github/workflows/ci.yml` (see file in repository)
+
+2. **The workflow:**
+   - Triggers on pull requests to `main`
+   - Runs on Ubuntu latest with Node.js 20.x
+   - Sets up MySQL 8.0 service container
+   - Installs dependencies and runs `npm test`
+   - Fails if any tests fail
+
+3. **Configure branch protection** (GitHub Settings → Branches):
+   - Require pull request before merging
+   - Require status checks to pass (`test`)
+   - Require branches to be up to date
+   - Include administrators
+   - Disable force pushes and deletions
+
+### Development Workflow
+```bash
+# 1. Create feature branch
+git checkout -b feature/feature-branch
+
+# 2. Make changes and test locally
+npm test
+
+# 3. Push and create PR
+git push origin feature/feature-branch
+
+# 4. GitHub Actions runs tests automatically
+# 5. Merge after tests pass
+```
+
+### Test Database Safety
+Tests verify correct database before running:
+- Uses `webapp_test` database (never touches `health_check_db`)
+- Tests abort if wrong database detected
+- See `.env.test` for configuration
