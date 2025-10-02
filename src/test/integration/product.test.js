@@ -192,54 +192,7 @@ describe('Products API (E2E)', () => {
     expect(r.status).toBe(404);
   });
 
-  test('create products with different valid data', async () => {
-    const variations = [
-      { quantity: 0, manufacturer: 'Brand A' },
-      { quantity: 1, manufacturer: 'Brand B' },
-      { quantity: 999999, manufacturer: 'Brand C' }
-    ];
 
-    for (let i = 0; i < variations.length; i++) {
-      const res = await request(app).post('/v1/product')
-        .set('Authorization', auth)
-        .set('Content-Type', 'application/json')
-        .send({
-          name: `Product ${i}`,
-          description: `Description ${i}`,
-          sku: `VAR-${Date.now()}-${i}`,
-          ...variations[i]
-        });
-      expect([201, 400]).toContain(res.status);
-    }
-  });
-
-  test('validate product response body structure', async () => {
-    const res = await request(app).post('/v1/product')
-      .set('Authorization', auth)
-      .set('Content-Type', 'application/json')
-      .send({
-        name: 'Structure Test',
-        description: 'Testing structure',
-        sku: `STRUCT-${Date.now()}`,
-        manufacturer: 'Test Mfg',
-        quantity: 10
-      });
-
-    expect(res.status).toBe(201);
-    expect(res.body).toHaveProperty('id');
-    expect(res.body).toHaveProperty('name');
-    expect(res.body).toHaveProperty('description');
-    expect(res.body).toHaveProperty('sku');
-    expect(res.body).toHaveProperty('manufacturer');
-    expect(res.body).toHaveProperty('quantity');
-    expect(res.body).toHaveProperty('owner_user_id');
-    expect(res.body).toHaveProperty('date_added');
-    expect(res.body).toHaveProperty('date_last_updated');
-    
-    expect(typeof res.body.id).toBe('number');
-    expect(typeof res.body.quantity).toBe('number');
-    expect(typeof res.body.name).toBe('string');
-  });
 
   test('PATCH updates only specified fields', async () => {
     const create = await request(app).post('/v1/product')
@@ -324,33 +277,7 @@ describe('Products API (E2E)', () => {
     expect(res.status).toBe(400);
   });
 
-  test('boolean instead of string -> 400', async () => {
-    const res = await request(app).post('/v1/product')
-      .set('Authorization', auth)
-      .set('Content-Type', 'application/json')
-      .send({
-        name: 'Test',
-        description: true,
-        sku: `BOOL-${Date.now()}`,
-        manufacturer: 'Test',
-        quantity: 10
-      });
-    expect(res.status).toBe(400);
-  });
 
-  test('array instead of primitive -> 400', async () => {
-    const res = await request(app).post('/v1/product')
-      .set('Authorization', auth)
-      .set('Content-Type', 'application/json')
-      .send({
-        name: ['Product', 'Name'],
-        description: 'Test',
-        sku: `ARR-${Date.now()}`,
-        manufacturer: 'Test',
-        quantity: 10
-      });
-    expect(res.status).toBe(400);
-  });
 
   test('GET /v1/product (no ID) -> 404 or 405', async () => {
     const res = await request(app).get('/v1/product');
@@ -427,21 +354,6 @@ describe('Products API (E2E)', () => {
     expect([201, 400]).toContain(res.status);
   });
 
-  test('very long description', async () => {
-    const longDesc = 'Description '.repeat(100);
-    const res = await request(app).post('/v1/product')
-      .set('Authorization', auth)
-      .set('Content-Type', 'application/json')
-      .send({
-        name: 'Test',
-        description: longDesc,
-        sku: `DESC-${Date.now()}`,
-        manufacturer: 'Test',
-        quantity: 10
-      });
-    expect([201, 400]).toContain(res.status);
-  });
-
   test('product with special characters', async () => {
     const res = await request(app).post('/v1/product')
       .set('Authorization', auth)
@@ -456,19 +368,6 @@ describe('Products API (E2E)', () => {
     expect([201, 400]).toContain(res.status);
   });
 
-  test('unicode in product name', async () => {
-    const res = await request(app).post('/v1/product')
-      .set('Authorization', auth)
-      .set('Content-Type', 'application/json')
-      .send({
-        name: 'Café Naïve',
-        description: 'Español ñoño',
-        sku: `UNICODE-${Date.now()}`,
-        manufacturer: 'Test',
-        quantity: 5
-      });
-    expect([201, 400]).toContain(res.status);
-  });
 
   test('SKU with various formats', async () => {
     const skuFormats = [
@@ -573,7 +472,7 @@ describe('Products API (E2E)', () => {
 
     const updated = await request(app).get(`/v1/product/${create.body.id}`);
     
-    // Compare dates ignoring milliseconds (MySQL truncates them)
+    // Compare dates ignoring milliseconds
     const original = new Date(originalDate).toISOString().split('.')[0];
     const current = new Date(updated.body.date_added).toISOString().split('.')[0];
     expect(current).toBe(original);

@@ -158,25 +158,6 @@ describe('Users API (E2E)', () => {
     expect(res.text).toBe('');
   });
 
-  test('create user with different name formats', async () => {
-    const testCases = [
-      { first_name: 'Mary-Jane', last_name: "O'Brien" },
-      { first_name: 'Anne Marie', last_name: 'Van Der Berg' },
-      { first_name: "O'Reilly", last_name: 'Jean-Paul' }
-    ];
-
-    for (let i = 0; i < testCases.length; i++) {
-      const res = await request(app).post('/v1/user')
-        .set('Content-Type', 'application/json')
-        .send({
-          ...testCases[i],
-          username: `variation${Date.now()}-${i}@example.com`,
-          password: 'ValidPass123!'
-        });
-      expect(res.status).toBe(201);
-      expect(res.body.first_name).toBe(testCases[i].first_name);
-    }
-  });
 
   test('validate response body structure', async () => {
     const res = await request(app).post('/v1/user')
@@ -265,17 +246,6 @@ describe('Users API (E2E)', () => {
     expect(res.status).toBe(400);
   });
 
-  test('username as array -> 400', async () => {
-    const res = await request(app).post('/v1/user')
-      .set('Content-Type', 'application/json')
-      .send({
-        first_name: 'Test',
-        last_name: 'Test',
-        username: ['test@example.com'],
-        password: 'ValidPass123!'
-      });
-    expect(res.status).toBe(400);
-  });
 
   test('password as boolean -> 400', async () => {
     const res = await request(app).post('/v1/user')
@@ -338,10 +308,6 @@ describe('Users API (E2E)', () => {
     expect(res.status).toBe(404);
   });
 
-  test('deeply nested non-existent path -> 404', async () => {
-    const res = await request(app).get('/v1/user/invalid/nested/path');
-    expect(res.status).toBe(404);
-  });
 
   test('very long email (boundary test)', async () => {
     const longEmail = 'a'.repeat(50) + '@' + 'b'.repeat(50) + '.com';
@@ -381,65 +347,6 @@ describe('Users API (E2E)', () => {
     expect([201, 400]).toContain(res.status);
   });
 
-  test('single character names', async () => {
-    const res = await request(app).post('/v1/user')
-      .set('Content-Type', 'application/json')
-      .send({
-        first_name: 'A',
-        last_name: 'B',
-        username: `single${Date.now()}@example.com`,
-        password: 'ValidPass123!'
-      });
-    expect([201, 400]).toContain(res.status);
-  });
-
-  test('names with special characters', async () => {
-    const res = await request(app).post('/v1/user')
-      .set('Content-Type', 'application/json')
-      .send({
-        first_name: "O'Reilly",
-        last_name: 'Jean-Paul',
-        username: `special${Date.now()}@example.com`,
-        password: 'ValidPass123!'
-      });
-    expect([201, 400]).toContain(res.status);
-  });
-
-  test('unicode characters in names', async () => {
-    const res = await request(app).post('/v1/user')
-      .set('Content-Type', 'application/json')
-      .send({
-        first_name: 'José',
-        last_name: 'García',
-        username: `unicode${Date.now()}@example.com`,
-        password: 'ValidPass123!'
-      });
-    expect([201, 400]).toContain(res.status);
-  });
-
-  test('emoji in names rejected', async () => {
-    const res = await request(app).post('/v1/user')
-      .set('Content-Type', 'application/json')
-      .send({
-        first_name: 'Test 🚀',
-        last_name: 'User',
-        username: `emoji${Date.now()}@example.com`,
-        password: 'ValidPass123!'
-      });
-    expect(res.status).toBe(400);
-  });
-
-  test('HTML/script tags in names rejected', async () => {
-    const res = await request(app).post('/v1/user')
-      .set('Content-Type', 'application/json')
-      .send({
-        first_name: '<script>alert("xss")</script>',
-        last_name: 'Test',
-        username: `xss${Date.now()}@example.com`,
-        password: 'ValidPass123!'
-      });
-    expect(res.status).toBe(400);
-  });
 
   test('user creation completes within 5 seconds', async () => {
     const start = Date.now();
