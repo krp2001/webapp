@@ -1,13 +1,16 @@
-const app = require('./src/app');
 const { initDatabase } = require('./src/config/sequelize');
 const cfg = require('./src/config/env');
-require('./src/models/healthCheckModel'); 
-require('./src/models/user'); 
-require('./src/models/product');
+
 
 (async () => {
   try {
     await initDatabase(); 
+    require('./src/models/healthCheckModel');
+    require('./src/models/user');
+    require('./src/models/product');
+    
+    const app = require('./src/app');
+
     app.listen(cfg.port, () => {
       console.log(JSON.stringify({
         level: 'info',
