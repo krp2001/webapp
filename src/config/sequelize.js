@@ -3,6 +3,9 @@ const cfg = require('./env');
 
 let _sequelize = null;
 
+const isStrict = () => process.env.STRICT_SEQUELIZE === '1';
+
+
 const STRICT = process.env.STRICT_SEQUELIZE === '1';
 
 function build() {
@@ -100,12 +103,10 @@ const sequelize = new Proxy({}, {
       };
     }
     if (!_sequelize || isClosed(_sequelize)) {
-      if (STRICT) {
-        // strict mode → throw; used in outage test so /healthz becomes 503
+      if (isStrict()) {
         throw new Error('Sequelize not initialized. Call initDatabase() first.');
       }
-      // non-strict (default for normal tests/app) → lazy build
-      _sequelize = build();
+      _sequelize = build(); // lazy-build when NOT strict
     }
 
     return _sequelize[prop];
