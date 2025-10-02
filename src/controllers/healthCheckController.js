@@ -21,6 +21,11 @@ function hasBody(req) {
 
 //Reject any payload or query string
 async function healthz(req, res) {
+
+    if (req.method === 'HEAD') {
+    return methodNotAllowed(req, res);
+  }
+
   const contentLength = Number(req.headers['content-length'] || 0);
   const hasAuth = req.headers.authorization !== undefined;  if (contentLength > 0 || hasQuery(req) || hasAuth) {
     setNoCache(res);

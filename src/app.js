@@ -12,6 +12,11 @@ app.use(requestLogger);
 app.use(express.json({ limit: '1mb' }));
 
 app.use((req, res, next) => {
+  // Skip body validation for healthz endpoint
+  if (req.path === '/healthz') {
+    return next();
+  }
+  
   // For methods that require a body
   if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
     if (!req.body || (typeof req.body === 'object' && Object.keys(req.body).length === 0)) {
