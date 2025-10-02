@@ -1,4 +1,9 @@
-// src/test/setup/jest.setup.js
+if (process.env.JEST_SILENT === '1') {
+  const noop = () => {};
+  console.log = noop;
+  console.info = noop;
+  console.warn = noop;
+}
 const path = require('path');
 
 // Load test env

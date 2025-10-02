@@ -5,8 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test:watch": "cross-env NODE_ENV=test jest --watch",
-    "test": "cross-env NODE_ENV=test jest --runInBand"
+    "test:watch": "cross-env NODE_ENV=test JEST_SILENT=1 jest --watch --verbose --silen",
+    "test": "cross-env NODE_ENV=test JEST_SILENT=1 jest --runInBand --verbose --silent",
+    "test:list": "cross-env NODE_ENV=test jest --listTests"
+
   },
   "license": "ISC",
   "dependencies": {
