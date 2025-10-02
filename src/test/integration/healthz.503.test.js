@@ -25,6 +25,8 @@ describe('Health Check 503 Test', () => {
     // healthy
     const before = await request(app).get('/healthz');
     expect(before.status).toBe(200);
+    
+    process.env.STRICT_SEQUELIZE = '1';
 
     // safety guard: only close the TEST DB
     if (process.env.NODE_ENV !== 'test' || process.env.DB_NAME !== 'webapp_test') {
@@ -46,5 +48,6 @@ describe('Health Check 503 Test', () => {
 
     const after = await request(app).get('/healthz');
     expect(after.status).toBe(200);
+    process.env.STRICT_SEQUELIZE = '0';
   }, 30000);
 });

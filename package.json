@@ -6,9 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test:watch": "cross-env NODE_ENV=test jest --watch",
-    "test:main": "cross-env NODE_ENV=test jest --runInBand --testPathIgnorePatterns='503'",
-    "test:503": "cross-env NODE_ENV=test STRICT_SEQUELIZE=1 jest --runInBand healthz.503.test.js",
-    "test": "npm run test:main && npm run test:503"
+    "test": "cross-env NODE_ENV=test jest --runInBand"
   },
   "license": "ISC",
   "dependencies": {
@@ -26,6 +24,7 @@
   },
   "jest": {
   "testEnvironment": "node",
-  "setupFilesAfterEnv": ["<rootDir>/src/test/setup/jest.setup.js"]
+  "setupFilesAfterEnv": ["<rootDir>/src/test/setup/jest.setup.js"],
+  "testSequencer": "<rootDir>/src/test/setup/sequencer.js"
 }
 }
