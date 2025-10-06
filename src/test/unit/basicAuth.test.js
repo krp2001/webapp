@@ -21,7 +21,7 @@ describe('basicAuth unit', () => {
     const res = makeRes();
     const next = jest.fn();
     await basicAuth(req, res, next);
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(401);
     expect(res.headers['www-authenticate']).toMatch(/Basic/i);
     expect(next).not.toHaveBeenCalled();
   });
