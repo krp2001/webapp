@@ -20,7 +20,7 @@ if [[ -z "$DB_NAME" || -z "$DB_USER" || -z "$DB_PASS" || -z "$ARTIFACT" || ! -f 
 fi
 
 # Update Package Lists
-echo " Updating apt package lists..."
+echo " Updating apt package lists.."
 apt-get update -y
 
 # Upgrade System Packages
