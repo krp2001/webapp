@@ -8,6 +8,8 @@ const cfg = require('./src/config/env');
     require('./src/models/healthCheckModel');
     require('./src/models/user');
     require('./src/models/product');
+
+    await initDatabase(); 
     
     const app = require('./src/app');
 
