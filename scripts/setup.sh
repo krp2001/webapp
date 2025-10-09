@@ -26,6 +26,9 @@ if [[ ! -f "$ARTIFACT" ]]; then
   exit 1
 fi
 
+# Auto-fix Windows line endings
+sed -i 's/\r$//' "$ROOT_ENV"
+
 # Source environment variables
 # shellcheck disable=SC1091
 set -a
@@ -98,6 +101,17 @@ echo " Setting ownership and permissions..."
 chown -R "${APP_USER}:${APP_GROUP}" "${APP_DIR}"
 find "${APP_DIR}" -type d -exec chmod 0750 {} \;
 find "${APP_DIR}" -type f -exec chmod 0644 {} \;
+
+# Copy environment file to application directory
+echo " Copying environment configuration..."
+if [[ -f "${ROOT_ENV}" ]]; then
+  cp "${ROOT_ENV}" "${APP_DIR}/.env"
+  chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
+  chmod 600 "${APP_DIR}/.env"
+  echo " Environment file copied to ${APP_DIR}/.env"
+else
+  echo " Warning: ${ROOT_ENV} not found, skipping .env copy"
+fi
 
 # Install application dependencies (AFTER deploying files!)
 echo "Installing application dependencies..."
