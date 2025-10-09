@@ -260,3 +260,46 @@ Tests verify correct database before running:
 - Uses `webapp_test` database (never touches `health_check_db`)
 - Tests abort if wrong database detected
 - See `.env.test` for configuration
+
+# Assignment 04
+
+Automated deployment script for Node.js REST API application on Ubuntu 24.04 LTS.
+
+## Prerequisites
+
+- Ubuntu 24.04 LTS
+- Root/sudo access
+- Files: `setup.sh`
+
+## Setup Instructions
+
+### 1. Upload Files to Server
+
+```bash
+scp -i /path/to/key webapp.zip root@server-ip:/root/
+scp -i /path/to/key setup.sh root@server-ip:/root/
+scp -i /path/to/key db_cred.env root@server-ip:/root/
+```
+
+### 2. SSH into Server
+
+```bash
+ssh -i /path/to/key root@server-ip
+```
+
+### 3. Run Setup Script
+
+```bash
+chmod +x setup.sh
+sudo ./setup.sh
+```
+
+**The script will:**
+- Update system packages
+- Install MySQL and Node.js 20.x
+- Create database `csye6225_db` and user
+- Create application user `webapp` and group `csye6225`
+- Deploy files to `/opt/csye6225/`
+- Install npm dependencies
+- Start application automatically
+
