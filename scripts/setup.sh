@@ -81,14 +81,23 @@ case "${ARTIFACT}" in
   *.tar)              tar -xf  "${ARTIFACT}" -C "${tmpdir}" ;;
   *) echo "Unsupported artifact type: ${ARTIFACT}"; rm -rf "${tmpdir}"; exit 1 ;;
 esac
-rsync -a --delete "${tmpdir}/" "${APP_DIR}/"
+
+# Handle nested folder structure 
+EXTRACT_DIR="${tmpdir}"
+PKG_JSON=$(find "${tmpdir}" -name "package.json" -type f | head -n1)
+if [[ -n "${PKG_JSON}" ]]; then
+  EXTRACT_DIR=$(dirname "${PKG_JSON}")
+fi
+
+rsync -a --delete "${EXTRACT_DIR}/" "${APP_DIR}/"
 rm -rf "${tmpdir}"
+
 
 # Set File Permissions (least privilege)
 echo " Setting ownership and permissions..."
 chown -R "${APP_USER}:${APP_GROUP}" "${APP_DIR}"
 find "${APP_DIR}" -type d -exec chmod 0750 {} \;
-find "${APP_DIR}" -type f -exec chmod 0640 {} \;
+find "${APP_DIR}" -type f -exec chmod 0644 {} \;
 
 # Install application dependencies (AFTER deploying files!)
 echo "Installing application dependencies..."
