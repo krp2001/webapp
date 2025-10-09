@@ -1,23 +1,36 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -e
 
-# Required args
-DB_NAME="${1:-}"       # csye6225_db
-DB_USER="${2:-}"       # appuser
-DB_PASS="${3:-}"       # StrongP@ss#2025
-ARTIFACT="${4:-}"      # path to app .zip / .tar.gz / .tar
+# Get script directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_ENV="${SCRIPT_DIR}/db_cred.env"
 
 # Fixed users 
 APP_GROUP="csye6225"
 APP_USER="webapp"
 APP_DIR="/opt/csye6225"
+ARTIFACT="${SCRIPT_DIR}/webapp.zip"
 
-#  Basic check
+# Basic check
 if [[ $EUID -ne 0 ]]; then echo "Run with sudo"; exit 1; fi
-if [[ -z "$DB_NAME" || -z "$DB_USER" || -z "$DB_PASS" || -z "$ARTIFACT" || ! -f "$ARTIFACT" ]]; then
-  echo "Usage: sudo ./scripts/setup.sh <DB_NAME> <DB_USER> <DB_PASS> </path/to/app.zip|.tar.gz|.tar>"
+
+# Check .env exists
+if [[ ! -f "$ROOT_ENV" ]]; then
+  echo "Error: .env file not found at $ROOT_ENV"
   exit 1
 fi
+
+# Check webapp.zip exists
+if [[ ! -f "$ARTIFACT" ]]; then
+  echo "Error: webapp.zip not found at $ARTIFACT"
+  exit 1
+fi
+
+# Source environment variables
+# shellcheck disable=SC1091
+set -a
+source "$ROOT_ENV"
+set +a
 
 # Update Package Lists
 echo " Updating apt package lists.."
@@ -44,7 +57,7 @@ systemctl enable --now mysql
 echo " Creating database and user (idempotent)..."
 mysql -u root <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
+CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
 FLUSH PRIVILEGES;
 SQL
