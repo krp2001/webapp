@@ -119,3 +119,12 @@ cd "${APP_DIR}"
 sudo -u "${APP_USER}" npm ci 2>/dev/null || sudo -u "${APP_USER}" npm install
 
 echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
+
+# Start the application in background
+echo " Starting application..."
+cd "${APP_DIR}"
+sudo -u "${APP_USER}" nohup npm start > /var/log/csye6225.log 2>&1 &
+
+echo " Application started in background"
+echo " View logs: tail -f /var/log/csye6225.log"
+echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
