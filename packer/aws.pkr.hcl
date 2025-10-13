@@ -121,19 +121,7 @@ build {
     source      = "../webapp.zip"
     destination = "/tmp/webapp.zip"
   }
-  #  database credentials file
 
-  provisioner "file" {
-    source      = "../db_cred.env"
-    destination = "/tmp/db_cred.env"
-  }
-
-
-  # systemd service file
-  provisioner "file" {
-    source      = "../csye6225.service"
-    destination = "/tmp/csye6225.service"
-  }
 
   # setup script with environment variables
   provisioner "shell" {
@@ -145,42 +133,6 @@ build {
       "DB_HOST=${var.db_host}",
       "DB_PORT=${var.db_port}",
       "PORT=${var.app_port}"
-    ]
-  }
-
-  # Install systemd service
-  provisioner "shell" {
-    inline = [
-      "echo 'Installing systemd service...'",
-      "sudo cp /tmp/csye6225.service /etc/systemd/system/csye6225.service",
-      "sudo systemctl daemon-reload",
-      "sudo systemctl enable csye6225",
-      "echo ' Systemd service installed and enabled'"
-    ]
-  }
-
-  # Verify installation 
-  provisioner "shell" {
-    inline = [
-      "echo 'Verifying installation...'",
-      "node --version",
-      "npm --version",
-      "mysql --version",
-      "id csye6225",
-      "ls -la /opt/csye6225/ | head -10",
-      "sudo systemctl is-enabled csye6225",
-      "echo ' Verification complete'"
-    ]
-  }
-
-  #cleanup  
-  provisioner "shell" {
-    inline = [
-      "echo 'Cleaning up...'",
-      "sudo rm -rf /tmp/*",
-      "sudo apt-get clean",
-      "sudo apt-get autoremove -y",
-      "echo ' AMI build complete!'"
     ]
   }
 }
