@@ -23,6 +23,20 @@ jobs:
         run: npm ci
 
       - name: Run integration tests
+        env:
+          NODE_ENV: test
+          PORT: 8081
+          DB_DIALECT: ${{ secrets.TEST_DB_DIALECT }}
+          DB_HOST: ${{ secrets.TEST_DB_HOST }}
+          DB_PORT: ${{ secrets.TEST_DB_PORT }}
+          DB_NAME: ${{ secrets.TEST_DB_NAME }}
+          DB_USER: ${{ secrets.TEST_DB_USER }}
+          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          DB_CONNECTION_POOL_MAX: 5
+          DB_CONNECTION_POOL_MIN: 0
+          DB_ACQUIRE_TIMEOUT: 30000
+          DB_IDLE_TIMEOUT: 10000
+          BCRYPT_COST: ${{ secrets.TEST_BCRYPT_COST }}
         run: npm test
 
       - name: Build application artifact
