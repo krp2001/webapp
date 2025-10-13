@@ -1,0 +1,43 @@
+name: Packer Format and Validate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packer/**'
+      - 'scripts/setup.sh'
+      - 'csye6225.service'
+
+jobs:
+  packer-validation:
+    name: Packer Validation and Formatting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: "latest"
+
+      - name: Packer Init
+        run: |
+          cd packer
+          packer init aws.pkr.hcl
+
+      - name: Packer Format Check
+        id: fmt
+        run: |
+          cd packer
+          packer fmt -check -recursive .
+
+      - name: Packer Validate
+        id: validate
+        run: |
+          cd packer
+          packer validate \
+            -var="subnet_id=${{ secrets.SUBNET_ID }}" \
+            -var="demo_account_id=${{ secrets.DEMO_ACCOUNT_ID }}" \
+            aws.pkr.hcl

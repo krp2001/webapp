@@ -3,22 +3,22 @@ set -e
 
 # Get script directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_ENV="${SCRIPT_DIR}/db_cred.env"
+ROOT_ENV="/tmp/db_cred.env"
 
 # Fixed users 
 APP_GROUP="csye6225"
-APP_USER="webapp"
+APP_USER="csye6225"
 APP_DIR="/opt/csye6225"
-ARTIFACT="${SCRIPT_DIR}/webapp.zip"
+ARTIFACT="/tmp/webapp.zip"
 
 # Basic check
 if [[ $EUID -ne 0 ]]; then echo "Run with sudo"; exit 1; fi
 
 # Check .env exists
-if [[ ! -f "$ROOT_ENV" ]]; then
-  echo "Error: .env file not found at $ROOT_ENV"
-  exit 1
-fi
+# if [[ ! -f "$ROOT_ENV" ]]; then
+#   echo "Error: .env file not found at $ROOT_ENV"
+#   exit 1
+# fi
 
 # Check webapp.zip exists
 if [[ ! -f "$ARTIFACT" ]]; then
@@ -27,13 +27,13 @@ if [[ ! -f "$ARTIFACT" ]]; then
 fi
 
 # Auto-fix Windows line endings
-sed -i 's/\r$//' "$ROOT_ENV"
+# sed -i 's/\r$//' "$ROOT_ENV"
 
 # Source environment variables
 # shellcheck disable=SC1091
-set -a
-source "$ROOT_ENV"
-set +a
+# set -a
+# source "$ROOT_ENV"
+# set +a
 
 # Update Package Lists
 echo " Updating apt package lists.."
@@ -103,15 +103,41 @@ find "${APP_DIR}" -type d -exec chmod 0750 {} \;
 find "${APP_DIR}" -type f -exec chmod 0644 {} \;
 
 # Copy environment file to application directory
-echo " Copying environment configuration..."
-if [[ -f "${ROOT_ENV}" ]]; then
-  cp "${ROOT_ENV}" "${APP_DIR}/.env"
-  chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
-  chmod 600 "${APP_DIR}/.env"
-  echo " Environment file copied to ${APP_DIR}/.env"
-else
-  echo " Warning: ${ROOT_ENV} not found, skipping .env copy"
-fi
+# echo " Copying environment configuration..."
+# if [[ -f "${ROOT_ENV}" ]]; then
+#   cp "${ROOT_ENV}" "${APP_DIR}/.env"
+#   chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
+#   chmod 600 "${APP_DIR}/.env"
+#   echo " Environment file copied to ${APP_DIR}/.env"
+# else
+#   echo " Warning: ${ROOT_ENV} not found, skipping .env copy"
+# fi
+# Create .env from environment variables
+echo " Creating environment configuration from variables..."
+cat > "${APP_DIR}/.env" << EOF
+NODE_ENV=production
+PORT=${PORT}
+DB_DIALECT=mysql
+DB_HOST=${DB_HOST}
+DB_PORT=${DB_PORT}
+DB_NAME=${DB_NAME}
+DB_USER=${DB_USER}
+DB_PASSWORD=${DB_PASSWORD}
+DB_CONNECTION_POOL_MAX=5
+DB_CONNECTION_POOL_MIN=0
+DB_ACQUIRE_TIMEOUT=30000
+DB_IDLE_TIMEOUT=10000
+HEALTH_CHECK_TABLE_NAME=health_checks
+BCRYPT_COST=10
+CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
+PRAGMA_HEADER=no-cache
+CONTENT_TYPE_OPTIONS_HEADER=nosniff
+ALLOW_HEADER=GET
+EOF
+chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
+chmod 600 "${APP_DIR}/.env"
+echo " Environment file created at ${APP_DIR}/.env"
+
 
 # Install application dependencies (AFTER deploying files!)
 echo "Installing application dependencies..."
@@ -121,10 +147,19 @@ sudo -u "${APP_USER}" npm ci 2>/dev/null || sudo -u "${APP_USER}" npm install
 echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
 
 # Start the application in background
-echo " Starting application..."
-cd "${APP_DIR}"
-sudo -u "${APP_USER}" npm start
+# echo " Starting application..."
+# cd "${APP_DIR}"
+# sudo -u "${APP_USER}" npm start
 
-echo " Application started in background"
-echo " View logs: tail -f /var/log/csye6225.log"
-echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
+# echo " Application started in background"
+# echo " View logs: tail -f /var/log/csye6225.log"
+# echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
+
+echo ""
+echo " Setup Complete!"
+echo "  Database: ${DB_NAME} (user: ${DB_USER})"
+echo "  App Directory: ${APP_DIR}"
+echo "  Owner: ${APP_USER}:${APP_GROUP}"
+echo "  Shell: /usr/sbin/nologin"
+echo ""
+echo "Note: Application will be started by systemd service"
