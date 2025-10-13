@@ -1,0 +1,128 @@
+name: Build AMI with Packer
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-ami:
+    name: Build Custom AMI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run integration tests
+        run: npm test
+
+      - name: Create db_cred.env from secrets
+        run: |
+          cat > db_cred.env << EOF
+          NODE_ENV=production
+          PORT=${{ secrets.APP_PORT }}
+          DB_DIALECT=mysql
+          DB_HOST=${{ secrets.DB_HOST }}
+          DB_PORT=${{ secrets.DB_PORT }}
+          DB_NAME=${{ secrets.DB_NAME }}
+          DB_USER=${{ secrets.DB_USER }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          DB_CONNECTION_POOL_MAX=5
+          DB_CONNECTION_POOL_MIN=0
+          DB_ACQUIRE_TIMEOUT=30000
+          DB_IDLE_TIMEOUT=10000
+          HEALTH_CHECK_TABLE_NAME=health_checks
+          BCRYPT_COST=${{ secrets.BCRYPT_COST }}
+          CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
+          PRAGMA_HEADER=no-cache
+          CONTENT_TYPE_OPTIONS_HEADER=nosniff
+          ALLOW_HEADER=GET
+          EOF
+          echo "✓ db_cred.env created"
+
+      - name: Build application artifact
+        run: |
+          zip -r webapp.zip . \
+            -x "*.git*" \
+            -x "node_modules/*" \
+            -x "*.zip" \
+            -x "packer/*" \
+            -x ".github/*" \
+            -x "coverage/*" \
+            -x "*.test.js" \
+            -x ".env" \
+            -x ".env.*"
+          echo "✓ Artifact created"
+          ls -lh webapp.zip
+
+      - name: Upload artifact (for debugging)
+        uses: actions/upload-artifact@v4
+        with:
+          name: webapp-artifact
+          path: webapp.zip
+          retention-days: 7
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Verify AWS credentials
+        run: |
+          aws sts get-caller-identity
+          echo "✓ AWS credentials verified"
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: "latest"
+
+      - name: Initialize Packer
+        run: |
+          cd packer
+          packer init aws.pkr.hcl
+          echo "✓ Packer initialized"
+
+      - name: Build AMI
+        run: |
+          cd packer
+          packer build \
+            -var="subnet_id=${{ secrets.SUBNET_ID }}" \
+            -var="demo_account_id=${{ secrets.DEMO_ACCOUNT_ID }}" \
+            -var="db_name=${{ secrets.DB_NAME }}" \
+            -var="db_user=${{ secrets.DB_USER }}" \
+            -var="db_password=${{ secrets.DB_PASSWORD }}" \
+            -var="db_host=${{ secrets.DB_HOST }}" \
+            -var="db_port=${{ secrets.DB_PORT }}" \
+            -var="app_port=${{ secrets.APP_PORT }}" \
+            aws.pkr.hcl
+
+      - name: Get Latest AMI ID
+        id: ami
+        run: |
+          AMI_ID=$(aws ec2 describe-images \
+            --owners self \
+            --filters "Name=name,Values=csye6225_*" \
+            --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' \
+            --output text)
+          echo "Latest AMI created: $AMI_ID"
+          echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
+
+      - name: Verify AMI is shared with DEMO account
+        run: |
+          echo "Verifying AMI sharing..."
+          aws ec2 describe-image-attribute \
+            --image-id ${{ steps.ami.outputs.ami_id }} \
+            --attribute launchPermission
+          echo "✓ AMI ${{ steps.ami.outputs.ami_id }} build complete and shared"

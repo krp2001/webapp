@@ -3,13 +3,13 @@ set -e
 
 # Get script directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_ENV="${SCRIPT_DIR}/db_cred.env"
+ROOT_ENV="/tmp/db_cred.env"
 
 # Fixed users 
 APP_GROUP="csye6225"
-APP_USER="webapp"
+APP_USER="csye6225"
 APP_DIR="/opt/csye6225"
-ARTIFACT="${SCRIPT_DIR}/webapp.zip"
+ARTIFACT="/tmp/webapp.zip"
 
 # Basic check
 if [[ $EUID -ne 0 ]]; then echo "Run with sudo"; exit 1; fi
@@ -121,10 +121,19 @@ sudo -u "${APP_USER}" npm ci 2>/dev/null || sudo -u "${APP_USER}" npm install
 echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
 
 # Start the application in background
-echo " Starting application..."
-cd "${APP_DIR}"
-sudo -u "${APP_USER}" npm start
+# echo " Starting application..."
+# cd "${APP_DIR}"
+# sudo -u "${APP_USER}" npm start
 
-echo " Application started in background"
-echo " View logs: tail -f /var/log/csye6225.log"
-echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
+# echo " Application started in background"
+# echo " View logs: tail -f /var/log/csye6225.log"
+# echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
+
+echo ""
+echo " Setup Complete!"
+echo "  Database: ${DB_NAME} (user: ${DB_USER})"
+echo "  App Directory: ${APP_DIR}"
+echo "  Owner: ${APP_USER}:${APP_GROUP}"
+echo "  Shell: /usr/sbin/nologin"
+echo ""
+echo "Note: Application will be started by systemd service"

@@ -4,6 +4,7 @@
 !.env.example
 *.env
 .envrc
+db_cred.env
 
 # Dependencies
 node_modules/

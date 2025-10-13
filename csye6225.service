@@ -1,0 +1,16 @@
+[Unit]
+Description=CSYE6225 Web Application
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=csye6225
+Group=csye6225
+WorkingDirectory=/opt/csye6225
+ExecStart=/usr/bin/node /opt/csye6225/server.js
+Restart=on-failure
+RestartSec=5
+EnvironmentFile=/opt/csye6225/.env
+
+[Install]
+WantedBy=multi-user.target
