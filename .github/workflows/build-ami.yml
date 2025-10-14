@@ -1,15 +1,29 @@
 name: Build AMI with Packer
 
 on:
-  pull_request:
+  push:
     branches: [main]
-    types: [closed]
 
 jobs:
   build-ami:
     name: Build Custom AMI
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          MYSQL_DATABASE: ${{ secrets.TEST_DB_NAME }}
+          MYSQL_USER: ${{ secrets.TEST_DB_USER }}
+          MYSQL_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
 
     steps:
       - name: Checkout code
@@ -24,13 +38,44 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Wait for MySQL to be ready
+        run: |
+          echo "Waiting for MySQL to be ready..."
+          for i in {1..30}; do
+            if mysqladmin ping -h 127.0.0.1 -P 3306 -u${{ secrets.TEST_DB_USER }} -p${{ secrets.TEST_DB_PASSWORD }} --silent 2>/dev/null; then
+              echo "MySQL is ready!"
+              break
+            fi
+            echo "Waiting for MySQL... attempt $i/30"
+            sleep 2
+          done
+
+      - name: Verify MySQL connection
+        run: |
+          echo "Testing MySQL connection..."
+          mysql -h 127.0.0.1 -P 3306 -u${{ secrets.TEST_DB_USER }} -p${{ secrets.TEST_DB_PASSWORD }} -e "SHOW DATABASES;"
+          echo "MySQL connection successful"
+
       - name: Run integration tests
         env:
           NODE_ENV: test
           PORT: ${{ secrets.TEST_PORT }}
           DB_DIALECT: ${{ secrets.TEST_DB_DIALECT }}
-          DB_STORAGE: ${{ secrets.TEST_DB_STORAGE }}
+          DB_HOST: ${{ secrets.TEST_DB_HOST }}
+          DB_PORT: ${{ secrets.TEST_DB_PORT }}
+          DB_NAME: ${{ secrets.TEST_DB_NAME }}
+          DB_USER: ${{ secrets.TEST_DB_USER }}
+          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          DB_CONNECTION_POOL_MAX: ${{ secrets.TEST_DB_CONNECTION_POOL_MAX }}
+          DB_CONNECTION_POOL_MIN: ${{ secrets.TEST_DB_CONNECTION_POOL_MIN }}
+          DB_ACQUIRE_TIMEOUT: ${{ secrets.TEST_DB_ACQUIRE_TIMEOUT }}
+          DB_IDLE_TIMEOUT: ${{ secrets.TEST_DB_IDLE_TIMEOUT }}
           BCRYPT_COST: ${{ secrets.TEST_BCRYPT_COST }}
+          HEALTH_CHECK_TABLE_NAME: ${{ secrets.HEALTH_CHECK_TABLE_NAME }}
+          CACHE_CONTROL_HEADER: ${{ secrets.CACHE_CONTROL_HEADER }}
+          PRAGMA_HEADER: ${{ secrets.PRAGMA_HEADER }}
+          CONTENT_TYPE_OPTIONS_HEADER: ${{ secrets.CONTENT_TYPE_OPTIONS_HEADER }}
+          ALLOW_HEADER: ${{ secrets.ALLOW_HEADER }}
         run: npm test
 
       - name: Build application artifact
@@ -45,14 +90,14 @@ jobs:
             -x "*.test.js" \
             -x ".env" \
             -x ".env.*"
-          echo " Application artifact created"
+          echo "Application artifact created"
           ls -lh webapp.zip
           if [ ! -s webapp.zip ]; then
-            echo " Error: Artifact is empty"
+            echo "Error: Artifact is empty"
             exit 1
           fi
 
-      - name: Configure AWS Credentials for DEV Account
+      - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -104,11 +149,11 @@ jobs:
             --output text)
           
           if [ -z "$PERMISSIONS" ]; then
-            echo " Error: AMI not shared with DEMO account ${{ secrets.DEMO_ACCOUNT_ID }}"
+            echo "Error: AMI not shared with DEMO account"
             exit 1
           fi
           
-          echo " AMI successfully shared with DEMO account"
+          echo "AMI successfully shared with DEMO account"
 
       - name: Verify AMI is private
         run: |
@@ -119,8 +164,8 @@ jobs:
             --output text)
           
           if [ "$PUBLIC" = "true" ]; then
-            echo " Error: AMI is public, must be private per assignment requirements"
+            echo "Error: AMI is public, must be private"
             exit 1
           fi
           
-          echo " AMI is private"
+          echo "AMI is private"
