@@ -155,11 +155,41 @@ echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER
 # echo " View logs: tail -f /var/log/csye6225.log"
 # echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
 
+
+echo " Installing systemd service..."
+if [[ -f "${APP_DIR}/csye6225.service" ]]; then
+  sudo mv "${APP_DIR}/csye6225.service" /etc/systemd/system/csye6225.service
+  sudo chmod 644 /etc/systemd/system/csye6225.service
+  echo " Service file moved to /etc/systemd/system/"
+else
+  echo " Error: csye6225.service not found at ${APP_DIR}/csye6225.service"
+  echo "   Looking for service file..."
+  find "${APP_DIR}" -name "*.service" -type f
+  exit 1
+fi
+
+# Create log directory
+echo " Creating log directory..."
+mkdir -p /var/log/csye6225
+chown ${APP_USER}:${APP_GROUP} /var/log/csye6225
+chmod 755 /var/log/csye6225
+
+echo " Reloading systemd daemon..."
+sudo systemctl daemon-reload
+
+echo " Enabling csye6225 service..."
+sudo systemctl enable csye6225.service
+
+echo " Checking service status..."
+sudo systemctl status csye6225.service --no-pager || true
+
 echo ""
 echo " Setup Complete!"
 echo "  Database: ${DB_NAME} (user: ${DB_USER})"
 echo "  App Directory: ${APP_DIR}"
 echo "  Owner: ${APP_USER}:${APP_GROUP}"
 echo "  Shell: /usr/sbin/nologin"
+echo "  Systemd Service: csye6225.service"
+echo "  Service Status: ENABLED"
 echo ""
 echo "Note: Application will be started by systemd service"
