@@ -1,12 +1,14 @@
 name: Build AMI with Packer
 
 on:
-  push:
+  pull_request:
     branches: [main]
+    types: [closed]
 
 jobs:
   build-ami:
     name: Build Custom AMI
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
     steps:
@@ -25,17 +27,9 @@ jobs:
       - name: Run integration tests
         env:
           NODE_ENV: test
-          PORT: 8081
+          PORT: ${{ secrets.TEST_PORT }}
           DB_DIALECT: ${{ secrets.TEST_DB_DIALECT }}
-          DB_HOST: ${{ secrets.TEST_DB_HOST }}
-          DB_PORT: ${{ secrets.TEST_DB_PORT }}
-          DB_NAME: ${{ secrets.TEST_DB_NAME }}
-          DB_USER: ${{ secrets.TEST_DB_USER }}
-          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
-          DB_CONNECTION_POOL_MAX: 5
-          DB_CONNECTION_POOL_MIN: 0
-          DB_ACQUIRE_TIMEOUT: 30000
-          DB_IDLE_TIMEOUT: 10000
+          DB_STORAGE: ${{ secrets.TEST_DB_STORAGE }}
           BCRYPT_COST: ${{ secrets.TEST_BCRYPT_COST }}
         run: npm test
 
@@ -51,10 +45,14 @@ jobs:
             -x "*.test.js" \
             -x ".env" \
             -x ".env.*"
-          echo " Artifact created"
+          echo " Application artifact created"
           ls -lh webapp.zip
+          if [ ! -s webapp.zip ]; then
+            echo " Error: Artifact is empty"
+            exit 1
+          fi
 
-      - name: Configure AWS Credentials
+      - name: Configure AWS Credentials for DEV Account
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -98,8 +96,31 @@ jobs:
 
       - name: Verify AMI is shared with DEMO account
         run: |
-          echo "Verifying AMI sharing..."
-          aws ec2 describe-image-attribute \
+          echo "Verifying AMI sharing with DEMO account..."
+          PERMISSIONS=$(aws ec2 describe-image-attribute \
             --image-id ${{ steps.ami.outputs.ami_id }} \
-            --attribute launchPermission
-          echo " AMI build complete and shared"
+            --attribute launchPermission \
+            --query 'LaunchPermissions[?UserId==`${{ secrets.DEMO_ACCOUNT_ID }}`]' \
+            --output text)
+          
+          if [ -z "$PERMISSIONS" ]; then
+            echo " Error: AMI not shared with DEMO account ${{ secrets.DEMO_ACCOUNT_ID }}"
+            exit 1
+          fi
+          
+          echo " AMI successfully shared with DEMO account"
+
+      - name: Verify AMI is private
+        run: |
+          echo "Verifying AMI is private..."
+          PUBLIC=$(aws ec2 describe-images \
+            --image-ids ${{ steps.ami.outputs.ami_id }} \
+            --query 'Images[0].Public' \
+            --output text)
+          
+          if [ "$PUBLIC" = "true" ]; then
+            echo " Error: AMI is public, must be private per assignment requirements"
+            exit 1
+          fi
+          
+          echo " AMI is private"
