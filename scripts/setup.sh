@@ -54,7 +54,27 @@ apt-get install -y nodejs
 
 # Install Database (MySQL) & enable on boot
 echo " Ensuring MySQL is installed and enabled..."
-systemctl enable --now mysql
+systemctl enable mysql
+systemctl start mysql
+
+# Wait for MySQL to be ready
+echo " Waiting for MySQL to be ready..."
+MYSQL_READY=false
+for i in {1..60}; do
+  if mysqladmin ping --silent 2>/dev/null; then
+    echo " MySQL is ready!"
+    MYSQL_READY=true
+    break
+  fi
+  echo "   Waiting... attempt $i/60"
+  sleep 2
+done
+
+if [ "$MYSQL_READY" = false ]; then
+  echo " WARNING: MySQL readiness check timed out"
+  systemctl status mysql --no-pager
+  exit 1
+fi
 
 # Create Application Database and DB User (least privilege)
 echo " Creating database and user (idempotent)..."
@@ -64,6 +84,12 @@ CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
 FLUSH PRIVILEGES;
 SQL
+if [ $? -eq 0 ]; then
+  echo " Database and user created successfully"
+else
+  echo " Failed to create database"
+  exit 1
+fi
 
 # Create Application Linux Group
 echo " Creating/ensuring group: ${APP_GROUP}"
@@ -140,10 +166,27 @@ echo " Environment file created at ${APP_DIR}/.env"
 
 
 # Install application dependencies (AFTER deploying files!)
-echo "Installing application dependencies..."
+echo " Installing application dependencies..."
 cd "${APP_DIR}"
-sudo -u "${APP_USER}" npm ci 2>/dev/null || sudo -u "${APP_USER}" npm install
 
+if [ -f "package.json" ]; then
+  echo " Found package.json, installing dependencies..."
+  
+  # Try npm ci first (faster, more reliable)
+  if sudo -u "${APP_USER}" npm ci 2>&1 | tee /tmp/npm-install.log; then
+    echo " Dependencies installed with npm ci"
+  elif sudo -u "${APP_USER}" npm install 2>&1 | tee /tmp/npm-install.log; then
+    echo " Dependencies installed with npm install"
+  else
+    echo " ERROR: Failed to install dependencies"
+    cat /tmp/npm-install.log
+    exit 1
+  fi
+else
+  echo " ERROR: package.json not found in ${APP_DIR}"
+  ls -la "${APP_DIR}/"
+  exit 1
+fi
 echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
 
 # Start the application in background
@@ -157,13 +200,19 @@ echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER
 
 
 echo " Installing systemd service..."
+echo " Looking for service file..."
+ls -la "${APP_DIR}/" | grep service || true
+
 if [[ -f "${APP_DIR}/csye6225.service" ]]; then
+  echo " Found service file at ${APP_DIR}/csye6225.service"
   sudo mv "${APP_DIR}/csye6225.service" /etc/systemd/system/csye6225.service
   sudo chmod 644 /etc/systemd/system/csye6225.service
   echo " Service file moved to /etc/systemd/system/"
 else
   echo " Error: csye6225.service not found at ${APP_DIR}/csye6225.service"
-  echo "   Looking for service file..."
+  echo "   Contents of ${APP_DIR}:"
+  ls -la "${APP_DIR}/"
+  echo "   Searching for service file..."
   find "${APP_DIR}" -name "*.service" -type f
   exit 1
 fi
@@ -193,3 +242,5 @@ echo "  Systemd Service: csye6225.service"
 echo "  Service Status: ENABLED"
 echo ""
 echo "Note: Application will be started by systemd service"
+
+

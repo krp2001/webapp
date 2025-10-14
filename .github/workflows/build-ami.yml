@@ -41,7 +41,7 @@ jobs:
       - name: Wait for MySQL to be ready
         run: |
           echo "Waiting for MySQL to be ready..."
-          for i in {1..30}; do
+          for i in {1..60}; do
             if mysqladmin ping -h 127.0.0.1 -P 3306 -u${{ secrets.TEST_DB_USER }} -p${{ secrets.TEST_DB_PASSWORD }} --silent 2>/dev/null; then
               echo "MySQL is ready!"
               break
@@ -49,6 +49,11 @@ jobs:
             echo "Waiting for MySQL... attempt $i/30"
             sleep 2
           done
+          if [ "$MYSQL_READY" = false ]; then
+            echo " WARNING: MySQL readiness check timed out, but continuing..."
+            systemctl restart mysql
+            sleep 10
+          fi
 
       - name: Verify MySQL connection
         run: |
@@ -119,6 +124,12 @@ jobs:
           PACKER_LOG: 1
         run: |
           cd packer
+
+          echo "Starting Packer build with full logging..."
+          export PACKER_LOG=1
+          export PACKER_LOG_PATH="packer-debug.log"
+
+
           packer build \
             -var="subnet_id=${{ secrets.SUBNET_ID }}" \
             -var="demo_account_id=${{ secrets.DEMO_ACCOUNT_ID }}" \
@@ -136,6 +147,15 @@ jobs:
             cat packer-build.log
             exit 1
           fi
+
+      - name: Upload Packer logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: packer-logs
+          path: packer/*.log
+          retention-days: 7
+
 
       - name: Get Latest AMI ID
         id: ami
