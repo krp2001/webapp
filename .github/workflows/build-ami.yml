@@ -115,6 +115,8 @@ jobs:
           packer init aws.pkr.hcl
 
       - name: Build AMI
+        env:
+          PACKER_LOG: 1
         run: |
           cd packer
           packer build \
@@ -126,7 +128,14 @@ jobs:
             -var="db_host=${{ secrets.DB_HOST }}" \
             -var="db_port=${{ secrets.DB_PORT }}" \
             -var="app_port=${{ secrets.APP_PORT }}" \
-            aws.pkr.hcl
+            aws.pkr.hcl 2>&1 | tee packer-build.log
+          
+          # If build failed, show the full log
+          if [ $? -ne 0 ]; then
+            echo "====== PACKER BUILD FAILED ======"
+            cat packer-build.log
+            exit 1
+          fi
 
       - name: Get Latest AMI ID
         id: ami

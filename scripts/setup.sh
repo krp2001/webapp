@@ -58,7 +58,7 @@ systemctl enable --now mysql
 
 # Create Application Database and DB User (least privilege)
 echo " Creating database and user (idempotent)..."
-mysql -u root <<SQL
+sudo mysql -u root <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
