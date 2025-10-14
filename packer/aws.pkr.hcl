@@ -126,7 +126,7 @@ build {
   # setup script with environment variables
   provisioner "shell" {
     script          = "../scripts/setup.sh"
-    execute_command = "sudo -E bash '{{ .Path }}'"
+    execute_command = "chmod +x {{ .Path }}; {{ .Vars }} sudo -E bash '{{ .Path }}'"
     environment_vars = [
       "DB_NAME=${var.db_name}",
       "DB_USER=${var.db_user}",
