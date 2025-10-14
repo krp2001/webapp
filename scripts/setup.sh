@@ -14,26 +14,12 @@ ARTIFACT="/tmp/webapp.zip"
 # Basic check
 if [[ $EUID -ne 0 ]]; then echo "Run with sudo"; exit 1; fi
 
-# Check .env exists
-# if [[ ! -f "$ROOT_ENV" ]]; then
-#   echo "Error: .env file not found at $ROOT_ENV"
-#   exit 1
-# fi
 
 # Check webapp.zip exists
 if [[ ! -f "$ARTIFACT" ]]; then
   echo "Error: webapp.zip not found at $ARTIFACT"
   exit 1
 fi
-
-# Auto-fix Windows line endings
-# sed -i 's/\r$//' "$ROOT_ENV"
-
-# Source environment variables
-# shellcheck disable=SC1091
-# set -a
-# source "$ROOT_ENV"
-# set +a
 
 # Update Package Lists
 echo " Updating apt package lists.."
@@ -128,16 +114,6 @@ chown -R "${APP_USER}:${APP_GROUP}" "${APP_DIR}"
 find "${APP_DIR}" -type d -exec chmod 0750 {} \;
 find "${APP_DIR}" -type f -exec chmod 0644 {} \;
 
-# Copy environment file to application directory
-# echo " Copying environment configuration..."
-# if [[ -f "${ROOT_ENV}" ]]; then
-#   cp "${ROOT_ENV}" "${APP_DIR}/.env"
-#   chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
-#   chmod 600 "${APP_DIR}/.env"
-#   echo " Environment file copied to ${APP_DIR}/.env"
-# else
-#   echo " Warning: ${ROOT_ENV} not found, skipping .env copy"
-# fi
 # Create .env from environment variables
 echo " Creating environment configuration from variables..."
 cat > "${APP_DIR}/.env" << EOF
@@ -188,16 +164,6 @@ else
   exit 1
 fi
 echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
-
-# Start the application in background
-# echo " Starting application..."
-# cd "${APP_DIR}"
-# sudo -u "${APP_USER}" npm start
-
-# echo " Application started in background"
-# echo " View logs: tail -f /var/log/csye6225.log"
-# echo " Test app: curl http://localhost:${PORT:-8080}/healthz"
-
 
 echo " Installing systemd service..."
 echo " Looking for service file..."
