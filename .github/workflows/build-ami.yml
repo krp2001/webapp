@@ -140,17 +140,34 @@ jobs:
       - name: Get Latest AMI ID
         id: ami
         run: |
+          echo "Waiting for AMI to be available..."
+          sleep 10
+    
+          echo "Querying for latest AMI..."
           AMI_ID=$(aws ec2 describe-images \
             --owners self \
             --filters "Name=name,Values=csye6225_*" \
             --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' \
             --output text)
           echo "Latest AMI created: $AMI_ID"
+          if [ "$AMI_ID" == "None" ] || [ -z "$AMI_ID" ]; then
+            echo "ERROR: No AMI found with name pattern 'csye6225_*'"
+            echo "Listing all your AMIs:"
+            aws ec2 describe-images \
+              --owners self \
+              --query 'Images[*].[ImageId,Name,CreationDate]' \
+              --output table \
+              --region ${{ secrets.AWS_REGION }}
+            exit 1
+          fi
+                
           echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
+
 
       - name: Verify AMI is shared with DEMO account
         run: |
           echo "Verifying AMI sharing with DEMO account..."
+          sleep 5
           PERMISSIONS=$(aws ec2 describe-image-attribute \
             --image-id ${{ steps.ami.outputs.ami_id }} \
             --attribute launchPermission \
@@ -170,7 +187,9 @@ jobs:
           PUBLIC=$(aws ec2 describe-images \
             --image-ids ${{ steps.ami.outputs.ami_id }} \
             --query 'Images[0].Public' \
-            --output text)
+            --output text \
+            --region ${{ secrets.AWS_REGION }})
+
           
           if [ "$PUBLIC" = "true" ]; then
             echo "Error: AMI is public, must be private"
