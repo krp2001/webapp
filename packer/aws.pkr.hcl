@@ -94,6 +94,7 @@ source "amazon-ebs" "webapp" {
   ami_description = "AMI for CSYE6225 Web Application"
   ami_regions     = [var.aws_region]
   ami_users       = [var.demo_account_id]
+  snapshot_users  = [var.demo_account_id]
   instance_type   = var.instance_type
   source_ami      = var.source_ami
   ssh_username    = var.ssh_username
@@ -120,6 +121,12 @@ build {
   provisioner "file" {
     source      = "../webapp.zip"
     destination = "/tmp/webapp.zip"
+  }
+
+  # systemd unit for your app (used by setup.sh)
+  provisioner "file" { # <-- ADD THIS
+    source      = "../csye6225.service"
+    destination = "/tmp/csye6225.service"
   }
 
 
