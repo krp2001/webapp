@@ -2,7 +2,7 @@ name: Packer Format and Validate
 
 on:
   pull_request:
-    branches: [ main ] 
+    branches: [main]
 
 jobs:
   packer-validation:
@@ -14,22 +14,43 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Packer
-        uses: hashicorp/setup-packer@v3
+        uses: hashicorp/setup-packer@main
         with:
-          version: latest
+          version: "latest"
 
       - name: Packer Init
         working-directory: packer
         run: packer init aws.pkr.hcl
 
-      - name: Packer Format Check
-        working-directory: packer
-        run: packer fmt -check -recursive .
-
-      - name: Packer Validate (no secrets)
+      - name: Packer Format Check (Must Not Modify Files)
         working-directory: packer
         run: |
+          echo "Checking Packer template formatting..."
+          packer fmt -check -recursive .
+          if [ $? -ne 0 ]; then
+            echo " ERROR: Packer templates are not properly formatted!"
+            echo "Run 'packer fmt -recursive .' locally to fix formatting."
+            exit 1
+          fi
+          echo " Packer format check passed"
+
+      - name: Packer Validate
+        working-directory: packer
+        run: |
+          echo "Validating Packer template..."
           packer validate \
             -var "subnet_id=subnet-00000000000000000" \
             -var "demo_account_id=111111111111" \
+            -var "db_name=dummy_db" \
+            -var "db_user=dummy_user" \
+            -var "db_password=dummy_pass" \
+            -var "db_host=localhost" \
+            -var "db_port=3306" \
+            -var "app_port=8080" \
             aws.pkr.hcl
+          
+          if [ $? -ne 0 ]; then
+            echo " Packer validation failed"
+            exit 1
+          fi
+          echo " Packer validation passed"
