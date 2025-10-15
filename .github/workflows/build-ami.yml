@@ -132,7 +132,6 @@ jobs:
 
           packer build \
             -var="subnet_id=${{ secrets.SUBNET_ID }}" \
-            -var="demo_account_id=${{ secrets.DEMO_ACCOUNT_ID }}" \
             -var="db_name=${{ secrets.DB_NAME }}" \
             -var="db_user=${{ secrets.DB_USER }}" \
             -var="db_password=${{ secrets.DB_PASSWORD }}" \
@@ -184,6 +183,12 @@ jobs:
           echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
       - name: Share AMI with DEMO Account
         run: |
+          echo "Current permissions:"
+          aws ec2 describe-image-attribute \
+            --image-id ${{ steps.ami.outputs.ami_id }} \
+            --attribute launchPermission \
+            --region ${{ secrets.AWS_REGION }}
+
           echo "Sharing AMI ${{ steps.ami.outputs.ami_id }} with DEMO account..."
           aws ec2 modify-image-attribute \
             --image-id ${{ steps.ami.outputs.ami_id }} \
@@ -191,6 +196,12 @@ jobs:
             --region ${{ secrets.AWS_REGION }}
           
           echo "AMI shared successfully"
+
+          echo "Permissions after sharing:"
+          aws ec2 describe-image-attribute \
+            --image-id ${{ steps.ami.outputs.ami_id }} \
+            --attribute launchPermission \
+            --region ${{ secrets.AWS_REGION }}
 
       - name: Verify AMI is shared with DEMO account
         run: |
