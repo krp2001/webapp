@@ -205,26 +205,32 @@ jobs:
 
       - name: Verify AMI is shared with DEMO account
         run: |
-          echo "Verifying AMI sharing with DEMO account..."
-          sleep 5
+          echo "Verifying AMI sharing with DEMO account ${{ secrets.DEMO_ACCOUNT_ID }}..."
+          sleep 10
+          
+          echo "Getting launch permissions..."
           PERMISSIONS=$(aws ec2 describe-image-attribute \
             --image-id ${{ steps.ami.outputs.ami_id }} \
             --attribute launchPermission \
-            --query 'LaunchPermissions[?UserId==`${{ secrets.DEMO_ACCOUNT_ID }}`]' \
+            --region ${{ secrets.AWS_REGION }} \
+            --query "LaunchPermissions[?UserId=='${{ secrets.DEMO_ACCOUNT_ID }}'].UserId" \
             --output text)
           
+          echo "Permissions result: '$PERMISSIONS'"
+          
           if [ -z "$PERMISSIONS" ]; then
-            echo "Error: AMI not shared with DEMO account"
+            echo " Error: AMI not shared with DEMO account ${{ secrets.DEMO_ACCOUNT_ID }}"
             echo "Full launch permissions:"
             aws ec2 describe-image-attribute \
               --image-id ${{ steps.ami.outputs.ami_id }} \
               --attribute launchPermission \
-              --region ${{ secrets.AWS_REGION }}
+              --region ${{ secrets.AWS_REGION }} \
+              --query 'LaunchPermissions[*]' \
+              --output json
             exit 1
           fi
           
-          echo "AMI successfully shared with DEMO account"
-
+          echo " AMI successfully shared with DEMO account"
       - name: Verify AMI is private
         run: |
           echo "Verifying AMI is private..."
