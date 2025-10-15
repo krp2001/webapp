@@ -182,7 +182,15 @@ jobs:
           fi
                 
           echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
-
+      - name: Share AMI with DEMO Account
+        run: |
+          echo "Sharing AMI ${{ steps.ami.outputs.ami_id }} with DEMO account..."
+          aws ec2 modify-image-attribute \
+            --image-id ${{ steps.ami.outputs.ami_id }} \
+            --launch-permission "Add=[{UserId=${{ secrets.DEMO_ACCOUNT_ID }}}]" \
+            --region ${{ secrets.AWS_REGION }}
+          
+          echo "AMI shared successfully"
 
       - name: Verify AMI is shared with DEMO account
         run: |
@@ -196,6 +204,11 @@ jobs:
           
           if [ -z "$PERMISSIONS" ]; then
             echo "Error: AMI not shared with DEMO account"
+            echo "Full launch permissions:"
+            aws ec2 describe-image-attribute \
+              --image-id ${{ steps.ami.outputs.ami_id }} \
+              --attribute launchPermission \
+              --region ${{ secrets.AWS_REGION }}
             exit 1
           fi
           
