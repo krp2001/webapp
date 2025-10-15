@@ -166,14 +166,16 @@ fi
 echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
 
 echo " Installing systemd service..."
-echo " Looking for service file..."
-ls -la "${APP_DIR}/" | grep service || true
-
-if [[ -f "${APP_DIR}/csye6225.service" ]]; then
+if [[ -f "/tmp/csye6225.service" ]]; then
+  echo " Found service file at /tmp/csye6225.service"
+  sudo mv "/tmp/csye6225.service" /etc/systemd/system/csye6225.service
+  sudo chmod 644 /etc/systemd/system/csye6225.service
+  echo " Service file installed"
+elif [[ -f "${APP_DIR}/csye6225.service" ]]; then
   echo " Found service file at ${APP_DIR}/csye6225.service"
   sudo mv "${APP_DIR}/csye6225.service" /etc/systemd/system/csye6225.service
   sudo chmod 644 /etc/systemd/system/csye6225.service
-  echo " Service file moved to /etc/systemd/system/"
+  echo " Service file installed"
 else
   echo " Error: csye6225.service not found at ${APP_DIR}/csye6225.service"
   echo "   Contents of ${APP_DIR}:"
@@ -197,6 +199,26 @@ sudo systemctl enable csye6225.service
 
 echo " Checking service status..."
 sudo systemctl status csye6225.service --no-pager || true
+
+
+echo " Removing git per assignment requirement..."
+apt-get remove -y git git-man 2>/dev/null || true
+apt-get autoremove -y
+apt-get clean
+
+# Verify git is removed
+if which git >/dev/null 2>&1; then
+  echo " WARNING: git still found, force removing..."
+  rm -f /usr/bin/git /usr/bin/git-* 2>/dev/null || true
+  hash -r
+  # Double check
+  if which git >/dev/null 2>&1; then
+    echo " ERROR: Could not remove git"
+    exit 1
+  fi
+fi
+
+echo " git successfully removed"
 
 echo ""
 echo " Setup Complete!"
