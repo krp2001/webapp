@@ -29,11 +29,6 @@ variable "subnet_id" {
   description = "Subnet ID from default VPC"
 }
 
-variable "demo_account_id" {
-  type        = string
-  description = "AWS Demo Account ID"
-  default     = "641675856977"
-}
 
 variable "instance_type" {
   type    = string
