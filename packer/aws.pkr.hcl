@@ -122,7 +122,7 @@ build {
   }
 
   # systemd unit for  app (used by setup.sh)
-  provisioner "file" { 
+  provisioner "file" {
     source      = "../csye6225.service"
     destination = "/tmp/csye6225.service"
   }
