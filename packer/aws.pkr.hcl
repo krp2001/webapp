@@ -118,7 +118,7 @@ source "amazon-ebs" "webapp" {
 build {
   sources = ["source.amazon-ebs.webapp"]
 
-  #  application artifact
+  # application artifact
   provisioner "file" {
     source      = "../webapp.zip"
     destination = "/tmp/webapp.zip"
