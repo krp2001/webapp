@@ -141,14 +141,14 @@ chmod 600 "${APP_DIR}/.env"
 echo " Environment file created at ${APP_DIR}/.env"
 
 
-# Install application dependencies (AFTER deploying files!)
+# Install application dependencies 
 echo " Installing application dependencies..."
 cd "${APP_DIR}"
 
 if [ -f "package.json" ]; then
   echo " Found package.json, installing dependencies..."
   
-  # Try npm ci first (faster, more reliable)
+  # npm ci first 
   if sudo -u "${APP_USER}" npm ci 2>&1 | tee /tmp/npm-install.log; then
     echo " Dependencies installed with npm ci"
   elif sudo -u "${APP_USER}" npm install 2>&1 | tee /tmp/npm-install.log; then
