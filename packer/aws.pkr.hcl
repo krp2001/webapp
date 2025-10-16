@@ -47,23 +47,24 @@ variable "volume_size" {
 
 # Database configuration variables
 variable "db_name" {
-  type      = string
-  sensitive = true
-  nullable  = false
+  type        = string
+  sensitive   = true
+  description = "Database name"
+
 
 }
 
 variable "db_user" {
-  type      = string
-  sensitive = true
-  nullable  = false
+  type        = string
+  sensitive   = true
+  description = "Database user"
 
 }
 
 variable "db_password" {
-  type      = string
-  sensitive = true
-  nullable  = false
+  type        = string
+  sensitive   = true
+  description = "Database password"
 
 }
 
