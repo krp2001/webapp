@@ -6,6 +6,7 @@ on:
 
 jobs:
   build-ami:
+    if: ${{ github.repository == 'CloudCom9/webapp' }}
     name: Build Custom AMI
     runs-on: ubuntu-latest
 

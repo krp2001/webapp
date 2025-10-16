@@ -47,21 +47,25 @@ variable "volume_size" {
 
 # Database configuration variables
 variable "db_name" {
-  type      = string
-  sensitive = true
-  default   = "csye6225_db"
+  type        = string
+  sensitive   = true
+  description = "Database name"
+
+
 }
 
 variable "db_user" {
-  type      = string
-  sensitive = true
-  default   = "appuser"
+  type        = string
+  sensitive   = true
+  description = "Database user"
+
 }
 
 variable "db_password" {
-  type      = string
-  sensitive = true
-  default   = "SimplePass123"
+  type        = string
+  sensitive   = true
+  description = "Database password"
+
 }
 
 variable "db_host" {
@@ -115,7 +119,7 @@ source "amazon-ebs" "webapp" {
 build {
   sources = ["source.amazon-ebs.webapp"]
 
-  #  application artifact
+  # application artifact
   provisioner "file" {
     source      = "../webapp.zip"
     destination = "/tmp/webapp.zip"
