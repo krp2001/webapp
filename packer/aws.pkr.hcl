@@ -49,19 +49,22 @@ variable "volume_size" {
 variable "db_name" {
   type      = string
   sensitive = true
-  default   = "csye6225_db"
+  nullable  = false
+
 }
 
 variable "db_user" {
   type      = string
   sensitive = true
-  default   = "appuser"
+  nullable  = false
+
 }
 
 variable "db_password" {
   type      = string
   sensitive = true
-  default   = "SimplePass123"
+  nullable  = false
+
 }
 
 variable "db_host" {
