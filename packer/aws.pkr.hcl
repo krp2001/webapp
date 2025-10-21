@@ -27,6 +27,7 @@ variable "ssh_username" {
 variable "subnet_id" {
   type        = string
   description = "Subnet ID from default VPC"
+  default     = ""
 }
 
 variable "demo_account_id" {
@@ -50,6 +51,7 @@ variable "db_name" {
   type        = string
   sensitive   = true
   description = "Database name"
+  default     = "default"
 
 
 }
@@ -58,6 +60,7 @@ variable "db_user" {
   type        = string
   sensitive   = true
   description = "Database user"
+  default     = "default"
 
 }
 
@@ -65,6 +68,7 @@ variable "db_password" {
   type        = string
   sensitive   = true
   description = "Database password"
+  default     = "default"
 
 }
 
@@ -130,6 +134,7 @@ build {
     source      = "../csye6225.service"
     destination = "/tmp/csye6225.service"
   }
+
 
 
   # setup script with environment variables
