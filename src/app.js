@@ -4,7 +4,7 @@ const errorHandler = require('./middleware/errorHandler');
 const healthCheckRouter = require('./routers/healthCheckRouter');
 const userRouter = require('./routers/userRouter');
 const productRouter = require('./routers/productRouter');
-const imagesRouter = require('./routers/imagesRouter');
+const imagesRouter = require('./routers/imageRouter');
 const app = express();
 
 // Access logging is applied globally
