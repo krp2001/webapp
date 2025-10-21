@@ -49,6 +49,11 @@ module.exports = {
     },
   },
 
+  aws: {
+    region: opt('AWS_REGION', 'us-east-1'),
+    s3BucketName: opt('S3_BUCKET_NAME', opt('S3_BUCKET', '')),
+  },
+
   // Security (required for bcrypt)
   bcryptCost: int('BCRYPT_COST', 12),
 
