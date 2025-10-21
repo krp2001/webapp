@@ -2,10 +2,7 @@ const Image = require('../models/image');
 const Product = require('../models/product');
 const s3Service = require('../services/s3Service');
 
-/**
- * Upload image to product
- * POST /v1/product/:productId/image
- */
+// Upload image to product 
 async function uploadImage(req, res, next) {
   try {
     const productId = Number.parseInt(String(req.params.productId).trim(), 10);
@@ -13,32 +10,36 @@ async function uploadImage(req, res, next) {
 
     const userId = req.user.id;
 
-    // Check if file was uploaded
     if (!req.file) {
       return res.status(400).end();
     }
 
-    // Verify product exists and belongs to user
-    const product = await Product.findOne({
-      where: {
-        id: productId,
-        owner_user_id: userId
-      }
-    });
+    const product = await Product.findByPk(productId);
+    if (!product) return res.status(404).end();
+    if (Number(product.owner_user_id) !== Number(userId)) return res.status(403).end();
 
-    if (!product) {
-      return res.status(403).end();
+    // For local testing: mock S3, for production: use real S3
+    let uploadResult;
+    
+    if (process.env.NODE_ENV === 'production') {
+      // Production: Upload to real S3
+      uploadResult = await s3Service.uploadFile(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype,
+        userId
+      );
+    } else {
+      // Development: Mock S3
+      console.log('  Development mode: Mocking S3 upload');
+      uploadResult = {
+        s3_bucket: 'local-test-bucket',
+        s3_key: `${userId}/${Date.now()}_${req.file.originalname}`,
+        content_type: req.file.mimetype,
+        size_bytes: req.file.size
+      };
     }
 
-    // Upload to S3
-    const uploadResult = await s3Service.uploadFile(
-      req.file.buffer,
-      req.file.originalname,
-      req.file.mimetype,
-      userId
-    );
-
-    // Save image metadata to database
     const image = await Image.create({
       product_id: productId,
       owner_user_id: userId,
@@ -49,24 +50,14 @@ async function uploadImage(req, res, next) {
       size_bytes: uploadResult.size_bytes
     });
 
-    // Return image details using toJSON method
     return res.status(201).json(image.toJSON());
 
   } catch (error) {
     console.error('Upload image error:', error);
-    
-    if (error.message && error.message.includes('Invalid file type')) {
-      return res.status(400).end();
-    }
-    
     return next(error);
   }
 }
-
-/**
- * Get all images for a product
- * GET /v1/product/:productId/image
- */
+// Get all images for a product
 async function getProductImages(req, res, next) {
   try {
     const productId = Number.parseInt(String(req.params.productId).trim(), 10);
@@ -92,10 +83,7 @@ async function getProductImages(req, res, next) {
   }
 }
 
-/**
- * Get specific image details
- * GET /v1/product/:productId/image/:imageId
- */
+// Get specific image details
 async function getImageById(req, res, next) {
   try {
     const productId = Number.parseInt(String(req.params.productId).trim(), 10);
@@ -126,10 +114,7 @@ async function getImageById(req, res, next) {
   }
 }
 
-/**
- * Delete image
- * DELETE /v1/product/:productId/image/:imageId
- */
+// Delete image
 async function deleteImage(req, res, next) {
   try {
     const productId = Number.parseInt(String(req.params.productId).trim(), 10);
@@ -141,7 +126,6 @@ async function deleteImage(req, res, next) {
 
     const userId = req.user.id;
 
-    // Find image and verify ownership
     const image = await Image.findOne({
       where: {
         id: imageId,
@@ -154,14 +138,17 @@ async function deleteImage(req, res, next) {
       return res.status(404).end();
     }
 
-    // Verify user owns the product (double check)
     const product = await Product.findByPk(productId);
     if (!product || product.owner_user_id !== userId) {
       return res.status(403).end();
     }
 
-    // Delete from S3
-    await s3Service.deleteFile(image.s3_bucket, image.s3_key);
+    // Delete from S3 (only in production)
+    if (process.env.NODE_ENV === 'production') {
+      await s3Service.deleteFile(image.s3_bucket, image.s3_key);
+    } else {
+      console.log('Development mode: Skipping S3 delete');
+    }
 
     // Delete from database (hard delete)
     await image.destroy();

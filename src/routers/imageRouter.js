@@ -38,7 +38,7 @@ const upload = multer({
 router.post(
   '/v1/product/:productId/image',
   basicAuth,
-  upload.single('image'),
+  upload.single('file'),
   uploadImage
 );
 

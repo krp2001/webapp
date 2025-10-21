@@ -4,7 +4,7 @@ const errorHandler = require('./middleware/errorHandler');
 const healthCheckRouter = require('./routers/healthCheckRouter');
 const userRouter = require('./routers/userRouter');
 const productRouter = require('./routers/productRouter');
-const imagesRouter = require('./routers/imageRouter');
+const imageRouter = require('./routers/imageRouter');
 const app = express();
 
 // Access logging is applied globally
@@ -39,8 +39,9 @@ app.get('/', (_req, res) => {
 });
 
 app.use(productRouter);
-app.use(imagesRouter);
+app.use(imageRouter);
 app.use(userRouter);
+
 // JSON 404 for all other paths
 app.use((req, res) => res.status(404).end());
 
