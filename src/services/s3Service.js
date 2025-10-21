@@ -1,5 +1,4 @@
 const { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
-const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const cfg = require('../config/env');
 
@@ -12,10 +11,16 @@ class S3Service {
     this.bucketName = cfg.aws.s3BucketName;
   }
 
+  generateUniqueFilename(fileName) {
+    const fileExtension = path.extname(fileName);
+    const timestamp = Date.now();
+    const randomStr = Math.random().toString(36).substring(2, 15);
+    return `${timestamp}_${randomStr}${fileExtension}`;
+  }
+
   async uploadFile(fileBuffer, fileName, contentType, userId) {
     try {
-      const fileExtension = path.extname(fileName);
-      const uniqueFileName = `${uuidv4()}${fileExtension}`;
+      const uniqueFileName = this.generateUniqueFilename(fileName);
       const s3Key = `${userId}/${uniqueFileName}`;
 
       const command = new PutObjectCommand({
@@ -46,7 +51,6 @@ class S3Service {
     }
   }
 
-
   async deleteFile(s3Bucket, s3Key) {
     try {
       const command = new DeleteObjectCommand({
@@ -62,7 +66,6 @@ class S3Service {
     }
   }
 
- 
   async fileExists(s3Bucket, s3Key) {
     try {
       const command = new HeadObjectCommand({
