@@ -31,51 +31,52 @@ DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
 
 # Base tools 
 echo " Installing base tools (curl, unzip, tar, rsync) and MySQL..."
-apt-get install -y curl ca-certificates gnupg unzip tar rsync mysql-server
+apt-get install -y curl ca-certificates gnupg unzip tar rsync
+# apt-get install -y curl ca-certificates gnupg unzip tar rsync mysql-server
 
 # Install Node.js and npm
 echo " Installing Node.js 20.x..."
 curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
 apt-get install -y nodejs
 
-# Install Database (MySQL) & enable on boot
-echo " Ensuring MySQL is installed and enabled..."
-systemctl enable mysql
-systemctl start mysql
+# # Install Database (MySQL) & enable on boot
+# echo " Ensuring MySQL is installed and enabled..."
+# systemctl enable mysql
+# systemctl start mysql
 
-# Wait for MySQL to be ready
-echo " Waiting for MySQL to be ready..."
-MYSQL_READY=false
-for i in {1..60}; do
-  if mysqladmin ping --silent 2>/dev/null; then
-    echo " MySQL is ready!"
-    MYSQL_READY=true
-    break
-  fi
-  echo "   Waiting... attempt $i/60"
-  sleep 2
-done
+# # Wait for MySQL to be ready
+# echo " Waiting for MySQL to be ready..."
+# MYSQL_READY=false
+# for i in {1..60}; do
+#   if mysqladmin ping --silent 2>/dev/null; then
+#     echo " MySQL is ready!"
+#     MYSQL_READY=true
+#     break
+#   fi
+#   echo "   Waiting... attempt $i/60"
+#   sleep 2
+# done
 
-if [ "$MYSQL_READY" = false ]; then
-  echo " WARNING: MySQL readiness check timed out"
-  systemctl status mysql --no-pager
-  exit 1
-fi
+# if [ "$MYSQL_READY" = false ]; then
+#   echo " WARNING: MySQL readiness check timed out"
+#   systemctl status mysql --no-pager
+#   exit 1
+# fi
 
-# Create Application Database and DB User (least privilege)
-echo " Creating database and user (idempotent)..."
-sudo mysql -u root <<SQL
-CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
-FLUSH PRIVILEGES;
-SQL
-if [ $? -eq 0 ]; then
-  echo " Database and user created successfully"
-else
-  echo " Failed to create database"
-  exit 1
-fi
+# # Create Application Database and DB User (least privilege)
+# echo " Creating database and user (idempotent)..."
+# sudo mysql -u root <<SQL
+# CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+# CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
+# GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
+# FLUSH PRIVILEGES;
+# SQL
+# if [ $? -eq 0 ]; then
+#   echo " Database and user created successfully"
+# else
+#   echo " Failed to create database"
+#   exit 1
+# fi
 
 # Create Application Linux Group
 echo " Creating/ensuring group: ${APP_GROUP}"
@@ -115,30 +116,30 @@ find "${APP_DIR}" -type d -exec chmod 0750 {} \;
 find "${APP_DIR}" -type f -exec chmod 0644 {} \;
 
 # Create .env from environment variables
-echo " Creating environment configuration from variables..."
-cat > "${APP_DIR}/.env" << EOF
-NODE_ENV=production
-PORT=${PORT}
-DB_DIALECT=mysql
-DB_HOST=${DB_HOST}
-DB_PORT=${DB_PORT}
-DB_NAME=${DB_NAME}
-DB_USER=${DB_USER}
-DB_PASSWORD=${DB_PASSWORD}
-DB_CONNECTION_POOL_MAX=5
-DB_CONNECTION_POOL_MIN=0
-DB_ACQUIRE_TIMEOUT=30000
-DB_IDLE_TIMEOUT=10000
-HEALTH_CHECK_TABLE_NAME=health_checks
-BCRYPT_COST=10
-CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
-PRAGMA_HEADER=no-cache
-CONTENT_TYPE_OPTIONS_HEADER=nosniff
-ALLOW_HEADER=GET
-EOF
-chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
-chmod 600 "${APP_DIR}/.env"
-echo " Environment file created at ${APP_DIR}/.env"
+# echo " Creating environment configuration from variables..."
+# cat > "${APP_DIR}/.env" << EOF
+# NODE_ENV=production
+# PORT=${PORT}
+# DB_DIALECT=mysql
+# DB_HOST=${DB_HOST}
+# DB_PORT=${DB_PORT}
+# DB_NAME=${DB_NAME}
+# DB_USER=${DB_USER}
+# DB_PASSWORD=${DB_PASSWORD}
+# DB_CONNECTION_POOL_MAX=5
+# DB_CONNECTION_POOL_MIN=0
+# DB_ACQUIRE_TIMEOUT=30000
+# DB_IDLE_TIMEOUT=10000
+# HEALTH_CHECK_TABLE_NAME=health_checks
+# BCRYPT_COST=10
+# CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
+# PRAGMA_HEADER=no-cache
+# CONTENT_TYPE_OPTIONS_HEADER=nosniff
+# ALLOW_HEADER=GET
+# EOF
+# chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
+# chmod 600 "${APP_DIR}/.env"
+# echo " Environment file created at ${APP_DIR}/.env"
 
 
 # Install application dependencies 
@@ -163,7 +164,8 @@ else
   ls -la "${APP_DIR}/"
   exit 1
 fi
-echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
+echo " App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
+# echo " DB: ${DB_NAME} (user ${DB_USER})  App dir: ${APP_DIR} owned by ${APP_USER}:${APP_GROUP}"
 
 echo " Installing systemd service..."
 if [[ -f "/tmp/csye6225.service" ]]; then
@@ -222,7 +224,7 @@ echo " git successfully removed"
 
 echo ""
 echo " Setup Complete!"
-echo "  Database: ${DB_NAME} (user: ${DB_USER})"
+# echo "  Database: ${DB_NAME} (user: ${DB_USER})"
 echo "  App Directory: ${APP_DIR}"
 echo "  Owner: ${APP_USER}:${APP_GROUP}"
 echo "  Shell: /usr/sbin/nologin"
