@@ -137,7 +137,7 @@ curl -i http://localhost:8080/healthz
 ## API Endpoints
 
 ### Health Check
-- **GET** `/healthz` → System health status (public)
+- **GET** `/healthzz` → System health status (public)
 
 ### Users
 - **POST** `/v1/user` → Create account (email + password required)
