@@ -4,7 +4,7 @@ const { healthz, methodNotAllowed } = require('../controllers/healthCheckControl
 const router = express.Router();
 
 // only get is permitted 
-router.get('/', healthzz);
+router.get('/', healthz);
 router.head('/', methodNotAllowed);
 router.all('/', methodNotAllowed);
 
