@@ -18,10 +18,10 @@ class S3Service {
     return `${timestamp}_${randomStr}${fileExtension}`;
   }
 
-  async uploadFile(fileBuffer, fileName, contentType, userId) {
+  async uploadFile(fileBuffer, fileName, contentType, userId, productId) {
     try {
       const uniqueFileName = this.generateUniqueFilename(fileName);
-      const s3Key = `${userId}/${uniqueFileName}`;
+      const s3Key = `${userId}/${productId}/${uniqueFileName}`;
 
       const command = new PutObjectCommand({
         Bucket: this.bucketName,
@@ -32,6 +32,7 @@ class S3Service {
         Metadata: {
           'original-filename': fileName,
           'user-id': String(userId),
+          'product-id': String(productId),
           'upload-timestamp': new Date().toISOString()
         }
       });
