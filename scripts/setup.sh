@@ -115,31 +115,31 @@ chown -R "${APP_USER}:${APP_GROUP}" "${APP_DIR}"
 find "${APP_DIR}" -type d -exec chmod 0750 {} \;
 find "${APP_DIR}" -type f -exec chmod 0644 {} \;
 
-Create .env from environment variables
-echo " Creating environment configuration from variables..."
-cat > "${APP_DIR}/.env" << EOF
-NODE_ENV=production
-PORT=${PORT}
-DB_DIALECT=mysql
-DB_HOST=${DB_HOST}
-DB_PORT=${DB_PORT}
-DB_NAME=${DB_NAME}
-DB_USER=${DB_USER}
-DB_PASSWORD=${DB_PASSWORD}
-DB_CONNECTION_POOL_MAX=5
-DB_CONNECTION_POOL_MIN=0
-DB_ACQUIRE_TIMEOUT=30000
-DB_IDLE_TIMEOUT=10000
-HEALTH_CHECK_TABLE_NAME=health_checks
-BCRYPT_COST=10
-CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
-PRAGMA_HEADER=no-cache
-CONTENT_TYPE_OPTIONS_HEADER=nosniff
-ALLOW_HEADER=GET
-EOF
-chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
-chmod 600 "${APP_DIR}/.env"
-echo " Environment file created at ${APP_DIR}/.env"
+# Create .env from environment variables
+# echo " Creating environment configuration from variables..."
+# cat > "${APP_DIR}/.env" << EOF
+# NODE_ENV=production
+# PORT=${PORT}
+# DB_DIALECT=mysql
+# DB_HOST=${DB_HOST}
+# DB_PORT=${DB_PORT}
+# DB_NAME=${DB_NAME}
+# DB_USER=${DB_USER}
+# DB_PASSWORD=${DB_PASSWORD}
+# DB_CONNECTION_POOL_MAX=5
+# DB_CONNECTION_POOL_MIN=0
+# DB_ACQUIRE_TIMEOUT=30000
+# DB_IDLE_TIMEOUT=10000
+# HEALTH_CHECK_TABLE_NAME=health_checks
+# BCRYPT_COST=10
+# CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
+# PRAGMA_HEADER=no-cache
+# CONTENT_TYPE_OPTIONS_HEADER=nosniff
+# ALLOW_HEADER=GET
+# EOF
+# chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
+# chmod 600 "${APP_DIR}/.env"
+# echo " Environment file created at ${APP_DIR}/.env"
 
 
 # Install application dependencies 
