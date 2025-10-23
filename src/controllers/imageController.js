@@ -14,6 +14,11 @@ async function uploadImage(req, res, next) {
       return res.status(400).end();
     }
 
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedMimeTypes.includes(req.file.mimetype)) {
+      return res.status(400).end();
+    }
+
     const product = await Product.findByPk(productId);
     if (!product) return res.status(404).end();
     if (Number(product.owner_user_id) !== Number(userId)) return res.status(403).end();
