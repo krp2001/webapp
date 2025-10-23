@@ -4,7 +4,7 @@
 A production-ready, cloud-native backend API that implements comprehensive health check endpoints for monitoring application availability and database connectivity. Built following industry best practices for security, reliability, and maintainability.
 
 ## Technology Stack
-- **Runtime**: Node.js 18+ (v20.17.0 tested)
+- **Runtime**: Node.js 18+
 - **Framework**: Express.js 4.x
 - **Database**: MySQL 8.0+ (WAMP/MySQL compatible)
 - **ORM**: Sequelize 6.x with automatic migrations
