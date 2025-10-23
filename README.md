@@ -27,7 +27,7 @@ npm install
 
 #### Using WAMP 
 1. Start WAMP server
-2. Ensure MySQL service is running (WAMP icon should be green)
+2. Ensure MySQL service is running
 3. Access phpMyAdmin via WAMP menu
 4. Execute database setup commands
 
