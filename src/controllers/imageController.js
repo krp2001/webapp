@@ -27,7 +27,8 @@ async function uploadImage(req, res, next) {
         req.file.buffer,
         req.file.originalname,
         req.file.mimetype,
-        userId
+        userId,
+        productId  
       );
     } else {
       // Development: Mock S3
