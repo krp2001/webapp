@@ -303,3 +303,38 @@ sudo ./setup.sh
 - Install npm dependencies
 - Start application automatically
 
+
+
+# Assignment 6
+
+## API Endpoints
+
+### Image Management
+```
+POST   /v1/product/{productId}/image            # Upload image (auth required)
+GET    /v1/product/{productId}/image            # Get all images (auth required)
+GET    /v1/product/{productId}/image/{imageId}  # Get image (auth required)
+DELETE /v1/product/{productId}/image/{imageId}  # Delete image (auth required)
+```
+
+## Authentication
+Basic Authentication required for protected endpoints:
+```
+Authorization: Basic <base64(email:password)>
+```
+
+## Key Features
+- **Security**: BCrypt password hashing, owner-based authorization
+- **S3 Storage**: Images stored at `{userId}/{productId}/{timestamp}_{filename}`
+- **IAM Role**: Uses EC2 instance profile (no hardcoded credentials)
+- **Validation**: Email-only usernames, unique emails, image file types (JPEG, JPG, PNG)
+- **Hard Delete**: Removes from both database and S3
+
+
+## Database Schema
+- **users**: id, email, password (hashed), first_name, last_name
+- **products**: id, name, sku, quantity, owner_user_id
+- **images**: id, product_id, owner_user_id, s3_bucket, s3_key, file_name
+
+---
+
