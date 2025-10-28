@@ -135,6 +135,39 @@ build {
     destination = "/tmp/csye6225.service"
   }
 
+  # Install CloudWatch Agent
+  provisioner "shell" {
+    inline = [
+      "echo 'Installing CloudWatch Agent...'",
+      "wget https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb",
+      "sudo dpkg -i -E ./amazon-cloudwatch-agent.deb",
+      "rm amazon-cloudwatch-agent.deb",
+      "echo 'CloudWatch Agent installed'"
+    ]
+  }
+
+  # Create CloudWatch directories
+  provisioner "shell" {
+    inline = [
+      "sudo mkdir -p /opt/aws/amazon-cloudwatch-agent/etc/",
+      "sudo mkdir -p /var/log/webapp",
+      "echo ' Directories created'"
+    ]
+  }
+
+  # Copy CloudWatch config
+  provisioner "file" {
+    source      = "../cloudwatch-config.json"
+    destination = "/tmp/cloudwatch-config.json"
+  }
+
+  provisioner "shell" {
+    inline = [
+      "sudo mv /tmp/cloudwatch-config.json /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json",
+      "sudo chmod 644 /opt/aws/amazon-cloudwatch-agent/etc/cloudwatch-config.json",
+      "echo ' CloudWatch config installed'"
+    ]
+  }
 
 
   # setup script with environment variables

@@ -187,11 +187,15 @@ else
   exit 1
 fi
 
-# Create log directory
-echo " Creating log directory..."
+# Create log directories
+echo " Creating log directories..."
 mkdir -p /var/log/csye6225
+mkdir -p /var/log/webapp
 chown ${APP_USER}:${APP_GROUP} /var/log/csye6225
+chown ${APP_USER}:${APP_GROUP} /var/log/webapp
 chmod 755 /var/log/csye6225
+chmod 755 /var/log/webapp
+echo " Log directories created"
 
 echo " Reloading systemd daemon..."
 sudo systemctl daemon-reload
