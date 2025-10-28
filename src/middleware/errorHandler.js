@@ -1,3 +1,5 @@
+const logger = require('../config/logger');
+
 module.exports = (err, req, res, next) => {
   if (res.headersSent) return; 
 
@@ -28,6 +30,26 @@ module.exports = (err, req, res, next) => {
     ));
 
   const status = isDbConnError ? 503 : (Number.isInteger(err.status) ? err.status : 500);
+
+// Log error with appropriate level
+  if (status >= 500) {
+    logger.error('Server error', {
+      method: req.method,
+      path: req.path,
+      status: status,
+      error: err.message,
+      stack: err.stack,
+      errorName: err.name,
+      isDbConnError: isDbConnError
+    });
+  } else {
+    logger.warn('Client error', {
+      method: req.method,
+      path: req.path,
+      status: status,
+      error: err.message
+    });
+  }
 
   // Keep body empty
   res.status(status).end();
