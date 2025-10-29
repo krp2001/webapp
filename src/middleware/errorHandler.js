@@ -35,8 +35,10 @@ module.exports = (err, req, res, next) => {
   if (status >= 500) {
     logger.error('Server error', {
       method: req.method,
-      path: req.path,
+      path: req.originalUrl || req.path,
       status: status,
+      duration: req.startTime ? `${Date.now() - req.startTime}ms` : undefined,
+      userAgent: req.headers['user-agent'] || 'unknown',
       error: err.message,
       stack: err.stack,
       errorName: err.name,
@@ -45,12 +47,14 @@ module.exports = (err, req, res, next) => {
   } else {
     logger.warn('Client error', {
       method: req.method,
-      path: req.path,
+      path: req.originalUrl || req.path,
       status: status,
-      error: err.message
+      duration: req.startTime ? `${Date.now() - req.startTime}ms` : undefined,
+      userAgent: req.headers['user-agent'] || 'unknown',
+      error: err.message,
+      stack: err.stack
     });
   }
-
   // Keep body empty
   res.status(status).end();
 };

@@ -5,6 +5,7 @@ module.exports = (req, res, next) => {
   if (process.env.NODE_ENV === 'test') return next();
 
   const start = Date.now();
+  req.startTime = start;
   
   // Log incoming request
   logger.info('Incoming request', {

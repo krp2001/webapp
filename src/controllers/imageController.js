@@ -244,7 +244,6 @@ async function deleteImage(req, res, next) {
       where: {
         id: imageId,
         product_id: productId,
-        owner_user_id: userId
       }
     });
     trackDBQuery('image_findOne', Date.now() - dbStart1);
@@ -256,6 +255,17 @@ async function deleteImage(req, res, next) {
       });
       return res.status(404).end();
     }
+
+    if (Number(image.owner_user_id) !== Number(userId)) {
+      logger.warn('Forbidden: User does not own this image', {
+        productId: productId,
+        imageId: imageId,
+        userId: userId,
+        ownerId: image.owner_user_id
+      });
+      return res.status(403).end();
+    }
+
 
     // Verify ownership
     const dbStart2 = Date.now();
