@@ -18,17 +18,15 @@ async function createUser(req, res, next) {
     });
 
     if (!req.body) {
-      logger.warn('No request body provided');
-      return res.status(400).end();
+      const error = new Error('Bad Request: Request body is required');
+      error.status = 400;
+      throw error;
     }
 
     if ('account_created' in req.body || 'account_updated' in req.body) {
-      logger.warn('Audit field manipulation attempt', {
-        fields: Object.keys(req.body).filter(k => 
-          k === 'account_created' || k === 'account_updated'
-        )
-      });
-      return res.status(400).end();
+      const error = new Error('Bad Request: Cannot set read-only fields account_created or account_updated');
+      error.status = 400;
+      throw error;
     }
 
     const parse = createUserSchema.safeParse(req.body);

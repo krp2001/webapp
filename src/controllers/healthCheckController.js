@@ -30,15 +30,11 @@ async function healthz(req, res) {
   const contentLength = Number(req.headers['content-length'] || 0);
   const hasAuth = req.headers.authorization !== undefined;
 
-  if (contentLength > 0 || hasQuery(req) || hasAuth) {
-    logger.warn('Health check rejected - invalid request', {
-      hasBody: contentLength > 0,
-      hasQuery: hasQuery(req),
-      hasAuth: hasAuth
-    });
-    setNoCache(res);
-    return res.status(400).end();   
-  }
+if (contentLength > 0 || hasQuery(req) || hasAuth) {
+  const error = new Error('Bad Request: Health check does not accept query parameters, request body, or authorization');
+  error.status = 400;
+  throw error;
+}
 
   try {
     logger.info('Health check requested');
@@ -66,10 +62,9 @@ async function healthz(req, res) {
 }
 
 function methodNotAllowed(_req, res) {
-  logger.warn('Health check - method not allowed');
-  setNoCache(res);
-  res.set('Allow', cfg.headers.allow);
-  return res.status(405).end();     // non-GET method
+  const error = new Error('Method Not Allowed: Only GET requests are allowed for health check');
+  error.status = 405;
+  throw error;    // non-GET method
 }
 
 module.exports = { healthz, methodNotAllowed };
