@@ -66,15 +66,12 @@ async function createUser(req, res, next) {
     
     return res.status(201).json(user.toJSON());
   } catch (err) {
-    logger.error('User creation failed', {
-      error: err.message,
-      stack: err.stack
-    });
     return next(err);
   }
 }
 
-async function getUser(req, res) {
+async function getUser(req, res, next) {
+  try{
   const id = Number.parseInt(String(req.params.userId).trim(), 10);
   
   if (!Number.isFinite(id)) {
@@ -101,15 +98,16 @@ async function getUser(req, res) {
 
   // Authorization check - users can only access their own account information
   if (id !== req.user.id) {
-    logger.warn('Unauthorized access attempt', {
-      requestedUserId: id,
-      authenticatedUserId: req.user.id
-    });
-    return res.status(403).end();
+    const error = new Error('Forbidden: Cannot access other user data');
+    error.status = 403;
+    throw error;
   }
 
   logger.info('User retrieved successfully', { userId: id });
   return res.status(200).json(target);
+}  catch (err) {
+    return next(err);
+  }
 }
 
 async function updateUserPUT(req, res, next) {
@@ -156,11 +154,6 @@ async function updateUserPUT(req, res, next) {
     logger.info('User updated successfully (PUT)', { userId: user.id });
     return res.status(204).end();
   } catch (err) {
-    logger.error('User update failed (PUT)', {
-      error: err.message,
-      stack: err.stack,
-      userId: req.user.id
-    });
     return next(err);
   }
 }
@@ -210,11 +203,6 @@ async function updateUserPATCH(req, res, next) {
     logger.info('User patched successfully', { userId: user.id });
     return res.status(204).end();
   } catch (err) {
-    logger.error('User patch failed', {
-      error: err.message,
-      stack: err.stack,
-      userId: req.user.id
-    });
     return next(err);
   }
 }

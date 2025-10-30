@@ -18,28 +18,18 @@ module.exports = (req, res, next) => {
   res.on('finish', () => {
     const ms = Date.now() - start;
     
-    // Log completed request
-    const logData = {
+    // Determine log level based on status
+    const level = res.statusCode >= 500 ? 'error' : 
+                  res.statusCode >= 400 ? 'warn' : 'info';
+    
+    // Log completed request 
+    logger[level]('Request completed', {
       method: req.method,
       path: req.originalUrl,
       status: res.statusCode,
       duration: `${ms}ms`,
       userAgent: req.headers['user-agent'] || 'unknown'
-    };
-
-    // stack trace for error responses
-    if (res.statusCode >= 400) {
-      const err = new Error(`${res.statusCode} ${req.method} ${req.originalUrl}`);
-      logData.stack = err.stack;
-      
-      if (res.statusCode >= 500) {
-        logger.error('Request completed', logData);
-      } else {
-        logger.warn('Request completed', logData);
-      }
-    } else {
-      logger.info('Request completed', logData);
-    }
+    });
     
     // Track metrics
     const endpoint = `${req.method}_${req.originalUrl}`.replace(/[^a-zA-Z0-9._-]/g, '_');
