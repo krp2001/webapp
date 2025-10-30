@@ -305,7 +305,7 @@ sudo ./setup.sh
 
 
 
-# Assignment 06
+# Assignment06
 
 ## API Endpoints
 
