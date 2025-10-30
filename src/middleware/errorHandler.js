@@ -45,13 +45,14 @@ module.exports = (err, req, res, next) => {
       isDbConnError: isDbConnError
     });
   } else {
-    logger.warn('Client error', {
+    logger.error('Client error', {
       method: req.method,
       path: req.originalUrl || req.path,
       status: status,
       duration: req.startTime ? `${Date.now() - req.startTime}ms` : undefined,
       userAgent: req.headers['user-agent'] || 'unknown',
-      error: err.message,
+      message: err.message,
+      errorName: err.name,
       stack: err.stack
     });
   }
