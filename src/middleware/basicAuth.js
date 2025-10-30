@@ -13,12 +13,10 @@ async function basicAuth(req, res, next) {
   try {
     const h = req.headers.authorization || '';
     if (!h.startsWith('Basic ')) {
-      logger.warn('Missing or invalid Authorization header', {
-        path: req.path,
-        method: req.method
-      });
       res.set('WWW-Authenticate', 'Basic realm="user"');
-      return res.status(401).end();
+      const error = new Error('Unauthorized: Missing or invalid Authorization header');
+      error.status = 401;
+      throw error;  
     }
 
     const [identifier, password] = Buffer.from(h.slice(6), 'base64')
@@ -26,30 +24,25 @@ async function basicAuth(req, res, next) {
       .split(':');
 
     if (!identifier || !password) {
-      logger.warn('Invalid credentials format', {
-        path: req.path
-      });
-      return res.status(401).end();
+      const error = new Error('Unauthorized: Invalid credentials format in Authorization header');
+      error.status = 401;
+      throw error;  
     }
 
     const where = pickLoginWhere(identifier);
     const user = await User.findOne({ where });
     
     if (!user) {
-      logger.warn('User not found during authentication', {
-        identifier: identifier,
-        path: req.path
-      });
-      return res.status(401).end();
+      const error = new Error('Unauthorized: User not found with provided credentials');
+      error.status = 401;
+      throw error;  
     }
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) {
-      logger.warn('Invalid password for user', {
-        userId: user.id,
-        path: req.path
-      });
-      return res.status(401).end();
+      const error = new Error('Unauthorized: Invalid password for user');
+      error.status = 401;
+      throw error;  
     }
 
     logger.info('User authenticated successfully', {
@@ -61,11 +54,6 @@ async function basicAuth(req, res, next) {
     req.user = { id: user.id, username: user.username || user.email };
     return next();
   } catch (err) {
-    logger.error('Authentication error', {
-      error: err.message,
-      stack: err.stack,
-      path: req.path
-    });
     return next(err);
   }
 }

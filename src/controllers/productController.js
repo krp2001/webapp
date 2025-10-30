@@ -12,10 +12,10 @@ async function createProduct(req, res, next) {
 
     const parsed = createProductSchema.safeParse(req.body);
     if (!parsed.success) {
-      logger.warn('Product creation validation failed', {
-        errors: parsed.error.errors
-      });
-      return res.status(400).end();
+      const error = new Error('Bad Request: Product validation failed');
+      error.status = 400;
+      error.details = parsed.error.errors;
+      throw error;
     }
 
     // Check for duplicate SKU
@@ -26,8 +26,9 @@ async function createProduct(req, res, next) {
     trackDBQuery('product_findOne_by_sku', Date.now() - dbStart1);
     
     if (existingProduct) {
-      logger.warn('Duplicate SKU attempt', { sku: parsed.data.sku });
-      return res.status(400).end();
+      const error = new Error('Bad Request: Product with this SKU already exists');
+      error.status = 400;
+      throw error;
     }
 
     const dbStart2 = Date.now();
@@ -68,8 +69,9 @@ async function getProduct(req, res, next) {
     const id = Number.parseInt(String(req.params.id).trim(), 10);
     
     if (!Number.isFinite(id)) {
-      logger.warn('Invalid product ID format', { productId: req.params.id });
-      return res.status(400).end();
+      const error = new Error('Bad Request: Product ID must be a valid integer');
+      error.status = 400;
+      throw error;
     }
 
     logger.info('Get product request', { productId: id });
@@ -79,8 +81,9 @@ async function getProduct(req, res, next) {
     trackDBQuery('product_findByPk', Date.now() - dbStart);
     
     if (!p) {
-      logger.warn('Product not found', { productId: id });
-      return res.status(404).end();
+      const error = new Error('Not Found: Product does not exist');
+      error.status = 404;
+      throw error;
     }
 
     logger.info('Product retrieved successfully', { productId: id });
@@ -133,7 +136,7 @@ async function updateProductPUT(req, res, next) {
     }
     
     if (p.owner_user_id !== req.user.id) {
-      const error = new Error('Unauthorized: User does not own this product');
+      const error = new Error('Forbidden: Cannot upload image to product owned by another user');
       error.status = 403;
       throw error;
     }
@@ -191,7 +194,7 @@ async function updateProductPATCH(req, res, next) {
     }
     
     if (p.owner_user_id !== req.user.id) {
-      const error = new Error('Unauthorized: User does not own this product');
+      const error = new Error('Forbidden: Cannot upload image to product owned by another user');
       error.status = 403;
       throw error;
 
@@ -239,7 +242,7 @@ async function deleteProduct(req, res, next) {
     }
     
     if (p.owner_user_id !== req.user.id) {
-      const error = new Error('Unauthorized: User does not own this product');
+      const error = new Error('Forbidden: Cannot upload image to product owned by another user');
       error.status = 403;
       throw error;
     }

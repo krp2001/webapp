@@ -9,8 +9,9 @@ async function uploadImage(req, res, next) {
     const productId = Number.parseInt(String(req.params.productId).trim(), 10);
     
     if (!Number.isFinite(productId)) {
-      logger.warn('Invalid product ID format', { productId: req.params.productId });
-      return res.status(400).end();
+      const error = new Error('Bad Request: Product ID must be a valid integer');
+      error.status = 400;
+      throw error;
     }
 
     const userId = req.user.id;
@@ -24,20 +25,16 @@ async function uploadImage(req, res, next) {
     });
 
     if (!req.file) {
-      logger.warn('No file provided for upload', {
-        productId: productId,
-        userId: userId
-      });
-      return res.status(400).end();
+      const error = new Error('Bad Request: No image file provided in request');
+      error.status = 400;
+      throw error
     }
 
     const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
     if (!allowedMimeTypes.includes(req.file.mimetype)) {
-      logger.warn('Invalid file type', {
-        productId: productId,
-        mimeType: req.file.mimetype
-      });
-      return res.status(400).end();
+      const error = new Error('Bad Request: Only JPEG and PNG images are allowed');
+      error.status = 400;
+      throw error;
     }
 
     // Check product exists and user owns it
@@ -46,12 +43,13 @@ async function uploadImage(req, res, next) {
     trackDBQuery('product_findByPk', Date.now() - dbStart1);
     
     if (!product) {
-      logger.warn('Product not found for image upload', { productId });
-      return res.status(404).end();
+      const error = new Error('Not Found: Product does not exist');
+      error.status = 404;
+      throw error;
     }
     
     if (Number(product.owner_user_id) !== Number(userId)) {
-      const error = new Error('Unauthorized image upload attempt');
+      const error = new Error('Forbidden: Cannot upload image to product owned by another user');
       error.status = 403;
       throw error;
     }
@@ -237,7 +235,7 @@ async function deleteImage(req, res, next) {
     }
 
     if (Number(image.owner_user_id) !== Number(userId)) {
-      const error = new Error('Unauthorized image upload attempt');
+      const error = new Error('Forbidden: Cannot upload image to product owned by another user');
       error.status = 403;
       throw error; 
     }
@@ -249,7 +247,7 @@ async function deleteImage(req, res, next) {
     trackDBQuery('product_findByPk', Date.now() - dbStart2);
     
     if (!product || product.owner_user_id !== userId) {
-      const error = new Error('Unauthorized image upload attempt');
+      const error = new Error('Forbidden: Cannot upload image to product owned by another user');
       error.status = 403;
       throw error; 
     }

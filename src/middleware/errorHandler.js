@@ -32,8 +32,8 @@ module.exports = (err, req, res, next) => {
   const status = isDbConnError ? 503 : (Number.isInteger(err.status) ? err.status : 500);
 
 // Log error with appropriate level
-  if (status >= 500) {
-    logger.error('Server error', {
+  
+    logger.error(status >= 500 ? 'Server error' : 'Client error', {
       method: req.method,
       path: req.originalUrl || req.path,
       status: status,
@@ -44,18 +44,8 @@ module.exports = (err, req, res, next) => {
       errorName: err.name,
       isDbConnError: isDbConnError
     });
-  } else {
-    logger.error('Client error', {
-      method: req.method,
-      path: req.originalUrl || req.path,
-      status: status,
-      duration: req.startTime ? `${Date.now() - req.startTime}ms` : undefined,
-      userAgent: req.headers['user-agent'] || 'unknown',
-      message: err.message,
-      errorName: err.name,
-      stack: err.stack
-    });
-  }
+ 
+  
   // Keep body empty
   res.status(status).end();
 };
