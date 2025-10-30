@@ -51,14 +51,9 @@ async function uploadImage(req, res, next) {
     }
     
     if (Number(product.owner_user_id) !== Number(userId)) {
-      const err = new Error('Unauthorized image upload attempt');
-      logger.warn('Unauthorized image upload attempt', {
-        productId: productId,
-        userId: userId,
-        ownerId: product.owner_user_id,
-        stack: err.stack
-      });
-      return res.status(403).end();
+      const error = new Error('Unauthorized image upload attempt');
+      error.status = 403;
+      throw error;
     }
 
     // Upload to S3 or mock
@@ -111,13 +106,7 @@ async function uploadImage(req, res, next) {
     return res.status(201).json(image.toJSON());
 
   } catch (error) {
-    logger.error('Image upload failed', {
-      error: error.message,
-      stack: error.stack,
-      productId: req.params.productId,
-      userId: req.user?.id
-    });
-    return next(error);
+      return next(error);
   }
 }
 
@@ -157,12 +146,7 @@ async function getProductImages(req, res, next) {
     return res.status(200).json(images.map(img => img.toJSON()));
 
   } catch (error) {
-    logger.error('Get product images failed', {
-      error: error.message,
-      stack: error.stack,
-      productId: req.params.productId
-    });
-    return next(error);
+      return next(error);
   }
 }
 
@@ -209,13 +193,7 @@ async function getImageById(req, res, next) {
     return res.status(200).json(image.toJSON());
 
   } catch (error) {
-    logger.error('Get image by ID failed', {
-      error: error.message,
-      stack: error.stack,
-      productId: req.params.productId,
-      imageId: req.params.imageId
-    });
-    return next(error);
+      return next(error);
   }
 }
 
@@ -259,15 +237,9 @@ async function deleteImage(req, res, next) {
     }
 
     if (Number(image.owner_user_id) !== Number(userId)) {
-      const err = new Error('Unauthorized image upload attempt');
-      logger.warn('Forbidden: User does not own this image', {
-        productId: productId,
-        imageId: imageId,
-        userId: userId,
-        ownerId: image.owner_user_id,
-        stack: err.stack
-      });
-      return res.status(403).end();
+      const error = new Error('Unauthorized image upload attempt');
+      error.status = 403;
+      throw error; 
     }
 
 
@@ -277,15 +249,9 @@ async function deleteImage(req, res, next) {
     trackDBQuery('product_findByPk', Date.now() - dbStart2);
     
     if (!product || product.owner_user_id !== userId) {
-      const err = new Error('Unauthorized image upload attempt');
-      logger.warn('Unauthorized image deletion attempt', {
-        productId: productId,
-        imageId: imageId,
-        userId: userId,
-        ownerId: product?.owner_user_id,
-        stack: err.stack
-      });
-      return res.status(403).end();
+      const error = new Error('Unauthorized image upload attempt');
+      error.status = 403;
+      throw error; 
     }
 
     // Delete from S3
@@ -315,14 +281,7 @@ async function deleteImage(req, res, next) {
     return res.status(204).end();
 
   } catch (error) {
-    logger.error('Image deletion failed', {
-      error: error.message,
-      stack: error.stack,
-      productId: req.params.productId,
-      imageId: req.params.imageId,
-      userId: req.user?.id
-    });
-    return next(error);
+      return next(error);
   }
 }
 

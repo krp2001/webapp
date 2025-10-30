@@ -54,14 +54,7 @@ async function createProduct(req, res, next) {
       date_last_updated: p.date_last_updated,
       owner_user_id: p.owner_user_id
     });
-  } catch (err) {
-    logger.error('Product creation failed', {
-      error: err.message,
-      stack: err.stack,
-      errorName: err.name,
-      userId: req.user.id
-    });
-    
+  } catch (err) {    
     if (err.name === 'SequelizeUniqueConstraintError' || 
         err.name === 'SequelizeValidationError') {
       return res.status(400).end(); 
@@ -104,11 +97,6 @@ async function getProduct(req, res, next) {
       owner_user_id: p.owner_user_id
     });
   } catch (err) {
-    logger.error('Get product failed', {
-      error: err.message,
-      stack: err.stack,
-      productId: req.params.id
-    });
     return next(err);
   }
 }
@@ -145,12 +133,9 @@ async function updateProductPUT(req, res, next) {
     }
     
     if (p.owner_user_id !== req.user.id) {
-      logger.warn('Unauthorized product update attempt', {
-        productId: id,
-        userId: req.user.id,
-        ownerId: p.owner_user_id
-      });
-      return res.status(403).end();
+      const error = new Error('Unauthorized: User does not own this product');
+      error.status = 403;
+      throw error;
     }
 
     Object.assign(p, parsed.data);
@@ -165,14 +150,6 @@ async function updateProductPUT(req, res, next) {
     
     return res.status(204).end();
   } catch (err) {
-    logger.error('Product update failed (PUT)', {
-      error: err.message,
-      stack: err.stack,
-      errorName: err.name,
-      productId: req.params.id,
-      userId: req.user.id
-    });
-    
     if (err.name === 'SequelizeUniqueConstraintError' || 
         err.name === 'SequelizeValidationError') {
       return res.status(400).end();
@@ -214,12 +191,10 @@ async function updateProductPATCH(req, res, next) {
     }
     
     if (p.owner_user_id !== req.user.id) {
-      logger.warn('Unauthorized product patch attempt', {
-        productId: id,
-        userId: req.user.id,
-        ownerId: p.owner_user_id
-      });
-      return res.status(403).end();
+      const error = new Error('Unauthorized: User does not own this product');
+      error.status = 403;
+      throw error;
+
     }
 
     Object.assign(p, parsed.data);
@@ -232,14 +207,6 @@ async function updateProductPATCH(req, res, next) {
     
     return res.status(204).end();
   } catch (err) {
-    logger.error('Product patch failed', {
-      error: err.message,
-      stack: err.stack,
-      errorName: err.name,
-      productId: req.params.id,
-      userId: req.user.id
-    });
-    
     if (err.name === 'SequelizeUniqueConstraintError' || 
         err.name === 'SequelizeValidationError') {
       return res.status(400).end();
@@ -272,12 +239,9 @@ async function deleteProduct(req, res, next) {
     }
     
     if (p.owner_user_id !== req.user.id) {
-      logger.warn('Unauthorized product deletion attempt', {
-        productId: id,
-        userId: req.user.id,
-        ownerId: p.owner_user_id
-      });
-      return res.status(403).end();
+      const error = new Error('Unauthorized: User does not own this product');
+      error.status = 403;
+      throw error;
     }
 
     const dbStart2 = Date.now();
@@ -288,12 +252,6 @@ async function deleteProduct(req, res, next) {
     
     return res.status(204).end();
   } catch (err) {
-    logger.error('Product deletion failed', {
-      error: err.message,
-      stack: err.stack,
-      productId: req.params.id,
-      userId: req.user.id
-    });
     return next(err);
   }
 }
