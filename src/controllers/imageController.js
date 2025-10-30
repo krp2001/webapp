@@ -177,7 +177,7 @@ async function getImageById(req, res, next) {
 
     if (!image) {
       logger.warn('Image not found', {
-        productId: productId,
+        productId: productId, 
         imageId: imageId
       });
       return res.status(404).end();
