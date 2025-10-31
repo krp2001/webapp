@@ -13,9 +13,15 @@ async function basicAuth(req, res, next) {
   try {
     const h = req.headers.authorization || '';
     if (!h.startsWith('Basic ')) {
-      logger.warn('Missing or invalid Authorization header', {
+      const error = new Error('Missing or invalid Authorization header');  
+      logger.error('Authentication failed', {
+        method: req.method,
         path: req.path,
-        method: req.method
+        status: 401,
+        message: error.message,
+        errorName: error.name,
+        stack: error.stack,
+        userAgent: req.headers['user-agent'] || 'unknown'
       });
       res.set('WWW-Authenticate', 'Basic realm="user"');
       return res.status(401).end();
@@ -26,8 +32,15 @@ async function basicAuth(req, res, next) {
       .split(':');
 
     if (!identifier || !password) {
-      logger.warn('Invalid credentials format', {
-        path: req.path
+      const error = new Error('Invalid credentials format');  
+      logger.error('Authentication failed', {
+        method: req.method,
+        path: req.path,
+        status: 401,
+        message: error.message,
+        errorName: error.name,
+        stack: error.stack,
+        userAgent: req.headers['user-agent'] || 'unknown'
       });
       return res.status(401).end();
     }
@@ -36,18 +49,32 @@ async function basicAuth(req, res, next) {
     const user = await User.findOne({ where });
     
     if (!user) {
-      logger.warn('User not found during authentication', {
-        identifier: identifier,
-        path: req.path
+      const error = new Error('User not found');  
+      logger.error('Authentication failed', {
+        method: req.method,
+        path: req.path,
+        status: 401,
+        message: error.message,
+        errorName: error.name,
+        stack: error.stack,
+        userAgent: req.headers['user-agent'] || 'unknown',
+        identifier: identifier
       });
       return res.status(401).end();
     }
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) {
-      logger.warn('Invalid password for user', {
-        userId: user.id,
-        path: req.path
+      const error = new Error('Invalid password'); 
+      logger.error('Authentication failed', {
+        method: req.method,
+        path: req.path,
+        status: 401,
+        message: error.message,
+        errorName: error.name,
+        stack: error.stack,
+        userAgent: req.headers['user-agent'] || 'unknown',
+        userId: user.id
       });
       return res.status(401).end();
     }
@@ -62,9 +89,13 @@ async function basicAuth(req, res, next) {
     return next();
   } catch (err) {
     logger.error('Authentication error', {
-      error: err.message,
+      method: req.method,
+      path: req.path,
+      status: 500,
+      message: err.message,
+      errorName: err.name,
       stack: err.stack,
-      path: req.path
+      userAgent: req.headers['user-agent'] || 'unknown'
     });
     return next(err);
   }
