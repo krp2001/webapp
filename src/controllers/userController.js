@@ -1,5 +1,7 @@
 const bcrypt = require('bcrypt');
+const { v4: uuidv4 } = require('uuid');
 const User = require('../models/user');
+const snsService = require('../services/snsService');
 const { 
   createUserSchema, 
   updateUserSchemaPUT, 
@@ -49,20 +51,123 @@ async function createUser(req, res, next) {
       return res.status(400).end();
     }
 
+    // Generate verification token
+    const verificationToken = uuidv4();
+    const tokenCreatedAt = new Date();
+
     // Create user
     const salt = await bcrypt.genSalt(COST);
     const password_hash = await bcrypt.hash(password, salt);
 
     const dbStart2 = Date.now();
-    const user = await User.create({ username, password_hash, first_name, last_name });
+    const user = await User.create({ 
+      username, 
+      password_hash, 
+      first_name, 
+      last_name, 
+      email_verified: false,          
+      verification_token: verificationToken,  
+      token_created_at: tokenCreatedAt   
+    });
     trackDBQuery('user_create', Date.now() - dbStart2);
     
     logger.info('User created successfully', {
       userId: user.id,
       username: user.username
     });
+
+    try {
+      await snsService.publishUserVerification(username, verificationToken);
+      logger.info('Verification email requested via SNS', {
+        userId: user.id,
+        email: username
+      });
+    } catch (snsError) {
+      // Log error but don't fail user creation
+      logger.error('SNS publish failed', {
+        userId: user.id,
+        error: snsError.message
+      });
+    }
     
     return res.status(201).json(user.toJSON());
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// Email verification endpoint
+async function verifyEmail(req, res, next) {
+  try {
+    const { email, token } = req.query;
+
+    logger.info('Email verification request', { 
+      email: email,
+      hasToken: !!token 
+    });
+
+    if (!email || !token) {
+      logger.warn('Verification request missing parameters');
+      return res.status(400).end();
+    }
+
+    const dbStart = Date.now();
+    const user = await User.findOne({ 
+      where: { username: email } 
+    });
+    trackDBQuery('user_findOne_for_verification', Date.now() - dbStart);
+
+    if (!user) {
+      logger.warn('Verification failed: user not found', { email });
+      return res.status(400).end();
+    }
+
+    // Check if already verified
+    if (user.email_verified) {
+      logger.info('User already verified', { 
+        userId: user.id,
+        email 
+      });
+      return res.status(200).end();
+    }
+
+    // Check if token matches
+    if (user.verification_token !== token) {
+      logger.warn('Verification failed: token mismatch', {
+        userId: user.id,
+        email
+      });
+      return res.status(400).end();
+    }
+
+    // Check if token expired (1 minute = 60000 ms)
+    const tokenAge = Date.now() - new Date(user.token_created_at).getTime();
+    const ONE_MINUTE = 60 * 1000;
+
+    if (tokenAge > ONE_MINUTE) {
+      logger.warn('Verification failed: token expired', {
+        userId: user.id,
+        email,
+        tokenAgeSeconds: Math.floor(tokenAge / 1000)
+      });
+      return res.status(400).end();
+    }
+
+    // Mark as verified
+    user.email_verified = true;
+    user.verification_token = null;
+    user.token_created_at = null;
+
+    const dbStart2 = Date.now();
+    await user.save();
+    trackDBQuery('user_email_verify', Date.now() - dbStart2);
+
+    logger.info('Email verified successfully', {
+      userId: user.id,
+      email
+    });
+
+    return res.status(200).end();
   } catch (err) {
     return next(err);
   }
@@ -209,5 +314,6 @@ module.exports = {
   createUser, 
   getUser, 
   updateUserPUT, 
-  updateUserPATCH 
+  updateUserPATCH,
+  verifyEmail  
 };

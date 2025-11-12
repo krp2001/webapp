@@ -79,6 +79,17 @@ async function basicAuth(req, res, next) {
       return res.status(401).end();
     }
 
+    // Check email verification
+    if (!user.email_verified) {
+      logger.warn('Access denied: email not verified', {
+        userId: user.id,
+        username: user.username,
+        method: req.method,
+        path: req.path
+      });
+      return res.status(403).end();  // 403 Forbidden for unverified users
+    }
+
     logger.info('User authenticated successfully', {
       userId: user.id,
       username: user.username || user.email

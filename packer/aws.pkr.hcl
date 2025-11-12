@@ -90,6 +90,12 @@ variable "app_port" {
   default   = "8080"
 }
 
+variable "sns_topic_arn" {
+  type        = string
+  description = "SNS Topic ARN for email verification"
+  default     = ""
+}
+
 # Local variables
 locals {
   timestamp = regex_replace(timestamp(), "[- TZ:]", "")
@@ -180,7 +186,8 @@ build {
       "DB_PASSWORD=${var.db_password}",
       "DB_HOST=${var.db_host}",
       "DB_PORT=${var.db_port}",
-      "PORT=${var.app_port}"
+      "PORT=${var.app_port}",
+      "SNS_TOPIC_ARN=${var.sns_topic_arn}"
     ]
   }
 }

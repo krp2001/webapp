@@ -136,6 +136,7 @@ CACHE_CONTROL_HEADER=no-cache, no-store, must-revalidate
 PRAGMA_HEADER=no-cache
 CONTENT_TYPE_OPTIONS_HEADER=nosniff
 ALLOW_HEADER=GET
+SNS_TOPIC_ARN=${SNS_TOPIC_ARN}
 EOF
 chown "${APP_USER}:${APP_GROUP}" "${APP_DIR}/.env"
 chmod 600 "${APP_DIR}/.env"

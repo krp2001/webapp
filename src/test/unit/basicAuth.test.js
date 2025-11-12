@@ -35,7 +35,7 @@ describe('basicAuth unit', () => {
   });
 
   test('401 when bad password', async () => {
-    User.findOne.mockResolvedValue({ id: 1, email: 'a@b.com', password_hash: 'h' });
+    User.findOne.mockResolvedValue({ id: 1, email: 'a@b.com', password_hash: 'h',email_verified: true });
     bcrypt.compare.mockResolvedValue(false);
     const req = { headers: { authorization: 'Basic ' + Buffer.from('a@b.com:x').toString('base64') } };
     const res = makeRes();
@@ -44,7 +44,7 @@ describe('basicAuth unit', () => {
   });
 
   test('next() on success and sets req.user', async () => {
-    User.findOne.mockResolvedValue({ id: 1, email: 'a@b.com', password_hash: 'h' });
+    User.findOne.mockResolvedValue({ id: 1, email: 'a@b.com', password_hash: 'h',email_verified: true });
     bcrypt.compare.mockResolvedValue(true);
     const req = { headers: { authorization: 'Basic ' + Buffer.from('a@b.com:x').toString('base64') } };
     const res = makeRes();
