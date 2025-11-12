@@ -4,6 +4,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../../../.env.test') }
 const request = require('supertest');
 const app = require('../../app');
 const { sequelize, initDatabase } = require('../../config/sequelize');
+const { verifyUserEmail } = require('../setup/testHelpers');
 require('../../models/user');
 
 const b64 = (u, p) => 'Basic ' + Buffer.from(`${u}:${p}`).toString('base64');
@@ -41,6 +42,7 @@ describe('Users API (E2E)', () => {
     expect(res.body).not.toHaveProperty('password');
     expect(res.body).not.toHaveProperty('password_hash');
     id = res.body.id;
+    await verifyUserEmail(id);
   });
 
   test('POST duplicate username -> 400 (empty body)', async () => {
@@ -133,6 +135,8 @@ describe('Users API (E2E)', () => {
       });
     const bobId = r2.body.id;
 
+    await verifyUserEmail(bobId);
+
     const res = await request(app)
       .get(`/v1/user/${bobId}`)
       .set('Authorization', b64(username, 'N3wPass!234'));
@@ -183,6 +187,8 @@ describe('Users API (E2E)', () => {
     expect(typeof res.body.username).toBe('string');
     expect(typeof res.body.first_name).toBe('string');
     expect(typeof res.body.account_created).toBe('string');
+
+    await verifyUserEmail(res.body.id);
   });
 
   test('GET request returns correct Content-Type', async () => {
@@ -220,6 +226,7 @@ describe('Users API (E2E)', () => {
         password: testPassword
       });
     const testUserId = createRes.body.id;
+    await verifyUserEmail(testUserId);
     const testAuth = b64(testUsername, testPassword);
 
     await request(app).put(`/v1/user/${testUserId}`)
@@ -445,6 +452,8 @@ describe('Users API (E2E)', () => {
 
     const originalCreated = res.body.account_created;
     const userId = res.body.id;
+    await verifyUserEmail(userId);
+
     const auth = b64(res.body.username, 'ValidPass123!');
 
     await request(app).put(`/v1/user/${userId}`)
@@ -475,6 +484,7 @@ describe('Users API (E2E)', () => {
 
     const originalUpdated = res.body.account_updated;
     const userId = res.body.id;
+    await verifyUserEmail(userId);
     const auth = b64(res.body.username, 'ValidPass123!');
 
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -507,6 +517,7 @@ describe('Users API (E2E)', () => {
       });
 
     const userId = res.body.id;
+    await verifyUserEmail(userId);
     const auth = b64(res.body.username, 'ValidPass123!');
 
     await request(app).put(`/v1/user/${userId}`)

@@ -4,7 +4,7 @@ require('dotenv').config({ path: path.resolve(__dirname, '../../../.env.test') }
 const request = require('supertest');
 const app = require('../../app');
 const { sequelize, initDatabase } = require('../../config/sequelize');
-
+const { verifyUserEmail } = require('../setup/testHelpers'); 
 require('../../models/user');
 require('../../models/product');
 
@@ -28,6 +28,7 @@ describe('Products API (E2E)', () => {
       .set('Content-Type','application/json')
       .send({ first_name:'Owner', last_name:'One', username, password });
     ownerId = u.body.id;
+    await verifyUserEmail(ownerId);
     auth = b64(username, password);
   });
 
@@ -113,6 +114,7 @@ describe('Products API (E2E)', () => {
         username:'other@example.com', 
         password:'Somepassw0rd!' 
       });
+    await verifyUserEmail(u2.body.id);
 
     const r = await request(app).put(`/v1/product/${productId}`)
       .set('Authorization', b64('other@example.com','Somepassw0rd!'))

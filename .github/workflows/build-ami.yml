@@ -140,6 +140,7 @@ jobs:
             -var="db_host=${{ secrets.DB_HOST }}" \
             -var="db_port=${{ secrets.DB_PORT }}" \
             -var="app_port=${{ secrets.APP_PORT }}" \
+            -var="sns_topic_arn=${{ secrets.SNS_TOPIC_ARN }}" \
             aws.pkr.hcl 2>&1 | tee packer-build.log
           
           # If build failed, show the full log
@@ -249,3 +250,168 @@ jobs:
           fi
           
           echo "AMI is private"
+
+      # Reconfigure GitHub Runner for DEMO Account
+
+      - name: Reconfigure AWS CLI for DEMO Account
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.DEMO_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.DEMO_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # Get Existing Launch Template & Create New Version
+
+      - name: Get Current Launch Template Configuration
+        id: current_lt
+        run: |
+          echo "Fetching current launch template configuration..."
+          
+          LATEST_VERSION=$(aws ec2 describe-launch-template-versions \
+            --launch-template-name csye6225_asg \
+            --query 'LaunchTemplateVersions | sort_by(@, &VersionNumber) | [-1].VersionNumber' \
+            --output text \
+            --region ${{ secrets.AWS_REGION }})
+          
+          echo "latest_version=$LATEST_VERSION" >> $GITHUB_OUTPUT
+          echo "Current latest version: $LATEST_VERSION"
+
+      - name: Create New Launch Template Version with New AMI
+        id: new_lt_version
+        run: |
+          echo "Creating new launch template version with AMI ${{ steps.ami.outputs.ami_id }}..."
+          
+          output=$(aws ec2 create-launch-template-version \
+            --launch-template-name csye6225_asg \
+            --version-description "Auto-updated by GitHub Actions - AMI: ${{ steps.ami.outputs.ami_id }}" \
+            --source-version "${{ steps.current_lt.outputs.latest_version }}" \
+            --launch-template-data "{\"ImageId\":\"${{ steps.ami.outputs.ami_id }}\"}" \
+            --region ${{ secrets.AWS_REGION }})
+          
+          echo "Launch template creation output:"
+          echo "$output"
+
+          # Extract version number
+          version=$(echo "$output" | jq -r '.LaunchTemplateVersion.VersionNumber')
+
+          if [ -z "$version" ] || [ "$version" = "null" ]; then
+            echo "ERROR: Failed to extract launch template version number"
+            exit 1
+          fi
+
+          echo "new_version=$version" >> $GITHUB_OUTPUT
+          echo " Created launch template version: $version"
+
+      - name: Update Auto Scaling Group to Use Latest Launch Template Version
+        run: |
+          if [ -z "${{ steps.new_lt_version.outputs.new_version }}" ]; then
+            echo "ERROR: Launch template version is empty"
+            exit 1
+          fi
+
+          echo "Updating Auto Scaling Group to use launch template version ${{ steps.new_lt_version.outputs.new_version }}..."
+          
+          aws autoscaling update-auto-scaling-group \
+            --auto-scaling-group-name csye6225-vpc-asg \
+            --launch-template "LaunchTemplateName=csye6225_asg,Version=${{ steps.new_lt_version.outputs.new_version }}" \
+            --region ${{ secrets.AWS_REGION }}
+          
+          echo " Auto Scaling Group updated to version ${{ steps.new_lt_version.outputs.new_version }}"
+
+      # Start Instance Refresh (Zero-Downtime Deployment)
+
+      - name: Start Instance Refresh
+        id: refresh
+        run: |
+          echo "Starting instance refresh for zero-downtime deployment..."
+          echo "Configuration: MinHealthyPercentage=67%, InstanceWarmup=60s"
+          
+          REFRESH_ID=$(aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name csye6225-vpc-asg \
+            --preferences '{"MinHealthyPercentage": 67, "InstanceWarmup": 60}' \
+            --region ${{ secrets.AWS_REGION }} \
+            --query 'InstanceRefreshId' \
+            --output text)
+          
+          if [ -z "$REFRESH_ID" ]; then
+            echo "ERROR: Failed to start instance refresh"
+            exit 1
+          fi
+          
+          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
+          echo " Instance refresh started: $REFRESH_ID"
+          echo "This will replace instances one at a time to avoid downtime"
+
+      # Wait for Instance Refresh to Complete
+
+      - name: Wait for Instance Refresh to Complete
+        run: |
+          echo "Waiting for instance refresh to complete..."
+          echo "Expected duration: 5-10 minutes for rolling update"
+          echo ""
+          
+          REFRESH_ID="${{ steps.refresh.outputs.refresh_id }}"
+          STATUS=""
+          
+          while true; do
+            STATUS=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name csye6225-vpc-asg \
+              --instance-refresh-ids $REFRESH_ID \
+              --region ${{ secrets.AWS_REGION }} \
+              --query 'InstanceRefreshes[0].Status' \
+              --output text)
+            
+            PERCENT=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name csye6225-vpc-asg \
+              --instance-refresh-ids $REFRESH_ID \
+              --region ${{ secrets.AWS_REGION }} \
+              --query 'InstanceRefreshes[0].PercentageComplete' \
+              --output text)
+            
+            INSTANCES=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name csye6225-vpc-asg \
+              --instance-refresh-ids $REFRESH_ID \
+              --region ${{ secrets.AWS_REGION }} \
+              --query 'InstanceRefreshes[0].InstancesToUpdate' \
+              --output text)
+
+            echo "[$(date +'%H:%M:%S')] Status: $STATUS | Progress: ${PERCENT}% | Instances remaining: $INSTANCES"
+            
+            if [[ "$STATUS" == "Successful" ]]; then
+              echo ""
+              echo "Instance refresh completed successfully!"
+              echo " All instances now running AMI: ${{ steps.ami.outputs.ami_id }}"
+              exit 0
+            elif [[ "$STATUS" == "Cancelled" || "$STATUS" == "Failed" ]]; then
+              echo ""
+              echo " Instance refresh failed with status: $STATUS"
+              echo ""
+              echo "Detailed refresh information:"
+              aws autoscaling describe-instance-refreshes \
+                --auto-scaling-group-name csye6225-vpc-asg \
+                --instance-refresh-ids $REFRESH_ID \
+                --region ${{ secrets.AWS_REGION }}
+              exit 1
+            fi
+            
+            sleep 30
+          done
+
+      - name: Verify Deployment
+        run: |
+          echo "Verifying deployment status..."
+          
+          STATUS=$(aws autoscaling describe-instance-refreshes \
+            --auto-scaling-group-name csye6225-vpc-asg \
+            --instance-refresh-ids ${{ steps.refresh.outputs.refresh_id }} \
+            --region ${{ secrets.AWS_REGION }} \
+            --query 'InstanceRefreshes[0].Status' \
+            --output text)
+          
+          if [ "$STATUS" != "Successful" ]; then
+            echo " Final verification failed. Status: $STATUS"
+            exit 1
+          fi
+          
+          echo " Deployment verified successful"
+          echo " Zero-downtime deployment complete"
