@@ -10,6 +10,7 @@ const app = express();
 // Access logging is applied globally
 app.use(requestLogger);
 
+app.use(express.json({ limit: '1mb' }));
 
 app.use((req, res, next) => {
   // Skip body validation for healthz endpoint
@@ -41,7 +42,6 @@ app.get('/', (_req, res) => {
 });
 
 app.use(imageRouter);
-app.use(express.json({ limit: '1mb' }));
 app.use(productRouter);
 app.use(userRouter);
 
