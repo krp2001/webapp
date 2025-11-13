@@ -19,8 +19,11 @@ app.use((req, res, next) => {
   }
   
   // Skip multipart (file uploads)
-  const ct = req.headers['content-type'] || '';
-  if (ct.startsWith('multipart/form-data')) return next();
+  const ct = (req.headers['content-type'] || '').toLowerCase();
+
+  if (ct.includes('multipart/form-data')) {
+    return next();
+  }
 
 
   // For methods that require a body
@@ -38,8 +41,8 @@ app.get('/', (_req, res) => {
   res.json({ service: 'health-check-api', status: 'running' });
 });
 
-app.use(productRouter);
 app.use(imageRouter);
+app.use(productRouter);
 app.use(userRouter);
 
 // JSON 404 for all other paths
