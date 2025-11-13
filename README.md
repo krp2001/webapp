@@ -9,6 +9,35 @@ A production-ready, cloud-native backend API that implements comprehensive healt
 - **Database**: MySQL 8.0+ (WAMP/MySQL compatible)
 - **ORM**: Sequelize 6.x with automatic migrations
 
+## Features
+ 
+- User registration with duplicate email prevention
+- Basic Authentication (no JWT, no sessions)
+- BCrypt hashing with salt per password
+- SNS publishing when a new user creates an account
+- Email verification endpoint `/validateEmail`
+- Tokens valid for 1 minute only
+- Image upload and delete APIs (S3 integration)
+- Audit fields (`account_created`, `account_updated`)
+- Logging using Winston
+- Custom metrics using StatsD → CloudWatch
+- RDS MySQL with credentials retrieved from Secret Manager (KMS encrypted)
+- CloudWatch Agent for logs and metrics
+ 
+---
+
+### AWS Requirements
+- EC2 instance launched from Packer AMI
+- Application Load Balancer with Route53 domain
+- ACM SSL certificate for DEV
+- Imported third-party SSL certificate for DEMO
+- SNS topic
+- Lambda email sender
+- Auto Scaling Group and Launch Template
+- Secret Manager entries for DB credentials (encrypted by KMS)
+ 
+---
+
 ## Installation & Setup
 
 ### 1. Environment Preparation
@@ -338,3 +367,39 @@ Authorization: Basic <base64(email:password)>
 
 ---
 
+## AMI Build Instructions (Packer)
+ 
+```bash
+packer init .
+packer fmt .
+packer validate .
+packer build .
+```
+ 
+AMI includes:
+ 
+- Node.js runtime  
+- CloudWatch agent  
+- Application code + configs  
+- `webapp.service` systemd auto-start service  
+ 
+---
+
+## CI/CD Pipeline (GitHub Actions)
+ 
+Triggered on pull request merge:
+ 
+- Run unit tests  
+- Validate Packer template  
+- Build webapp artifact  
+- Build AMI in DEV AWS account  
+- Share AMI with DEMO AWS account  
+- Switch AWS CLI credentials  
+- Update Launch Template to latest AMI  
+- Trigger Auto Scaling Group instance refresh  
+- Wait for refresh completion  
+- Exit with success/failure matching instance refresh result  
+ 
+Zero manual work required.
+ 
+---
