@@ -1,4 +1,4 @@
-# Health Check API - Cloud Native Application
+# Health Check API - Cloud Native Applications
 
 ## Assignment 01
 A production-ready, cloud-native backend API that implements comprehensive health check endpoints for monitoring application availability and database connectivity. Built following industry best practices for security, reliability, and maintainability.
