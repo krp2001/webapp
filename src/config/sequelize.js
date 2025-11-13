@@ -85,7 +85,7 @@ async function initDatabase({ forceSync = false } = {}) {
     await _sequelize.query("SET TIME ZONE 'UTC';");
   }
 
-  await _sequelize.sync({ force: false });
+  await _sequelize.sync({ force: true });
   return _sequelize;
 }
 
