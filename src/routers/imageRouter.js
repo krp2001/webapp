@@ -45,12 +45,14 @@ router.post(
 // GET /v1/product/{productId}/image - Get all images for a product
 router.get(
   '/v1/product/:productId/image',
+  basicAuth,
   getProductImages
 );
 
 // GET /v1/product/{productId}/image/{imageId} - Get specific image details
 router.get(
   '/v1/product/:productId/image/:imageId',
+  basicAuth,
   getImageById
 );
 
