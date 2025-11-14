@@ -10,7 +10,16 @@ const app = express();
 // Access logging is applied globally
 app.use(requestLogger);
 
-app.use(express.json({ limit: '1mb' }));
+// JSON parser ONLY for non-multipart requests
+app.use((req, res, next) => {
+  const ct = (req.headers['content-type'] || '').toLowerCase();
+
+  if (ct.includes('multipart/form-data')) {
+    return next();
+  }
+
+  express.json({ limit: '1mb' })(req, res, next);
+});
 
 app.use((req, res, next) => {
   // Skip body validation for healthz endpoint
