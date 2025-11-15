@@ -397,6 +397,84 @@ jobs:
             sleep 30
           done
 
+      - name: Scale Down to Desired Capacity
+        run: |
+          echo "Checking ASG capacity after instance refresh..."
+          
+          ASG_INFO=$(aws autoscaling describe-auto-scaling-groups \
+            --auto-scaling-group-names csye6225-vpc-asg \
+            --region ${{ secrets.AWS_REGION }})
+          
+          DESIRED=$(echo "$ASG_INFO" | jq -r '.AutoScalingGroups[0].DesiredCapacity')
+          MIN=$(echo "$ASG_INFO" | jq -r '.AutoScalingGroups[0].MinSize')
+          MAX=$(echo "$ASG_INFO" | jq -r '.AutoScalingGroups[0].MaxSize')
+          CURRENT=$(echo "$ASG_INFO" | jq -r '.AutoScalingGroups[0].Instances | length')
+          
+          echo " Current ASG Status:"
+          echo "  • Current instances: $CURRENT"
+          echo "  • Desired capacity: $DESIRED"
+          echo "  • Min capacity: $MIN"
+          echo "  • Max capacity: $MAX"
+          echo ""
+          
+          if [ "$CURRENT" -gt "$DESIRED" ]; then
+            echo "  ASG has more instances ($CURRENT) than desired ($DESIRED)"
+            echo "This happens during instance refresh to maintain minimum healthy percentage"
+            echo ""
+            echo " Scaling down to desired capacity..."
+            
+            aws autoscaling set-desired-capacity \
+              --auto-scaling-group-name csye6225-vpc-asg \
+              --desired-capacity $DESIRED \
+              --region ${{ secrets.AWS_REGION }}
+            
+            echo " Set desired capacity to $DESIRED"
+            echo ""
+            echo " Waiting for scale-down to complete (90 seconds)..."
+            
+            for i in {1..9}; do
+              sleep 10
+              CURRENT_COUNT=$(aws autoscaling describe-auto-scaling-groups \
+                --auto-scaling-group-names csye6225-vpc-asg \
+                --region ${{ secrets.AWS_REGION }} \
+                --query 'AutoScalingGroups[0].Instances | length(@)' \
+                --output text)
+              echo "  [${i}0s] Current instances: $CURRENT_COUNT"
+              
+              if [ "$CURRENT_COUNT" -eq "$DESIRED" ]; then
+                echo ""
+                echo " Scale-down completed successfully!"
+                break
+              fi
+            done
+            
+            FINAL_COUNT=$(aws autoscaling describe-auto-scaling-groups \
+              --auto-scaling-group-names csye6225-vpc-asg \
+              --region ${{ secrets.AWS_REGION }} \
+              --query 'AutoScalingGroups[0].Instances | length(@)' \
+              --output text)
+            
+            echo ""
+            echo " Final Status:"
+            echo "  • Final instance count: $FINAL_COUNT"
+            echo "  • Target capacity: $DESIRED"
+            
+            if [ "$FINAL_COUNT" -eq "$DESIRED" ]; then
+              echo ""
+              echo " SUCCESS: ASG scaled down to desired capacity"
+            elif [ "$FINAL_COUNT" -gt "$DESIRED" ]; then
+              echo ""
+              echo "  Warning: Instance count ($FINAL_COUNT) still higher than desired ($DESIRED)"
+              echo "This may resolve itself after cooldown period"
+            fi
+          else
+            echo " Instance count already matches desired capacity"
+            echo "No scale-down needed"
+          fi
+          
+          echo ""
+          echo "Scale-down check complete"
+
       - name: Verify Deployment
         run: |
           echo "Verifying deployment status..."
