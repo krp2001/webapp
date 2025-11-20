@@ -71,7 +71,7 @@ async function createUser(req, res, next) {
     });
     trackDBQuery('user_create', Date.now() - dbStart2);
     
-    logger.info('User created successfully', {
+    logger.info('Demo User created successfully', {
       userId: user.id,
       username: user.username
     });
